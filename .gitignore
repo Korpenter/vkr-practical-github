@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Local environment
+.env
+*.log
+
+# Runtime benchmark outputs created by local reruns
+benchmark_results/
+synthetic_benchmark_results/
+prototype/benchmark_results/
+prototype/synthetic_benchmark_results/
+
+# Docker / local state
+*.pid
+.DS_Store
+

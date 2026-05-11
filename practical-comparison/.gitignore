@@ -1,0 +1,4 @@
+__pycache__/
+*.py[cod]
+results/mas_resolution/observation_*.json
+results/mas_resolution/*_observation.json

@@ -1,0 +1,228 @@
+[
+  {
+    "msg_type": "anomaly_detected",
+    "sender_id": "monitor-agent-01",
+    "target_role": "diagnostics",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "service": "api-gateway",
+      "anomalies": [
+        {
+          "metric": "active_faults",
+          "value": [
+            "cpu_spike"
+          ],
+          "threshold": "none",
+          "method": "inject_status"
+        }
+      ],
+      "telemetry_snapshot": {
+        "service": "api-gateway",
+        "status": "healthy",
+        "cpu_usage": 0.0,
+        "memory_usage": 0.0,
+        "error_rate": 0.0,
+        "latency_ms": 0.0,
+        "health_ok": true,
+        "db_ok": null,
+        "active_faults": [
+          "cpu_spike"
+        ],
+        "upstream_durations": {}
+      },
+      "severity": "low"
+    }
+  },
+  {
+    "msg_type": "root_cause_found",
+    "sender_id": "ai-diagnostics-http",
+    "target_role": "response",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "root_cause": {
+        "root_service": "api-gateway",
+        "confidence": 0.7,
+        "failure_type": "transient_cpu_spike",
+        "reason": "AI batch diagnosis"
+      },
+      "recommendation": "Monitor. Since the service status is 'healthy', error rate is 0.0, and latency is 0.0, the CPU spike is likely a transient event (e.g., garbage collection, scheduled task, or short-lived traffic burst). No immediate intervention is required. If the spike persists or impacts latency, consider scaling the api-gateway or investigating recent deployment logs/scheduled jobs.",
+      "ai_enhanced": true
+    }
+  },
+  {
+    "msg_type": "remediation_applied",
+    "sender_id": "response-agent-01",
+    "target_role": "validation",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "root_service": "api-gateway",
+      "action": "transient_cpu_spike",
+      "actions_taken": [
+        "POST http://localhost:8080/inject/reset → 200"
+      ],
+      "success": true,
+      "diagnosis": {
+        "root_cause": {
+          "root_service": "api-gateway",
+          "confidence": 0.7,
+          "failure_type": "transient_cpu_spike",
+          "reason": "AI batch diagnosis"
+        },
+        "recommendation": "Monitor. Since the service status is 'healthy', error rate is 0.0, and latency is 0.0, the CPU spike is likely a transient event (e.g., garbage collection, scheduled task, or short-lived traffic burst). No immediate intervention is required. If the spike persists or impacts latency, consider scaling the api-gateway or investigating recent deployment logs/scheduled jobs.",
+        "ai_enhanced": true
+      }
+    }
+  },
+  {
+    "msg_type": "validation_passed",
+    "sender_id": "validation-agent-01",
+    "target_role": "reporting",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "validation_passed": true,
+      "checks": [
+        {
+          "check": "Health api-gateway",
+          "expected": "200 OK",
+          "actual": "200",
+          "passed": true
+        },
+        {
+          "check": "Health user-service",
+          "expected": "200 OK",
+          "actual": "200",
+          "passed": true
+        },
+        {
+          "check": "Health order-service",
+          "expected": "200 OK",
+          "actual": "200",
+          "passed": true
+        },
+        {
+          "check": "DB Health order-service",
+          "expected": "db_up: true",
+          "actual": "db_up: True",
+          "passed": true
+        },
+        {
+          "check": "Health payment-service",
+          "expected": "200 OK",
+          "actual": "200",
+          "passed": true
+        },
+        {
+          "check": "DB Health payment-service",
+          "expected": "db_up: true",
+          "actual": "db_up: True",
+          "passed": true
+        },
+        {
+          "check": "Active faults api-gateway",
+          "expected": "none",
+          "actual": "none",
+          "passed": true
+        }
+      ],
+      "error": "",
+      "remediation_data": {
+        "root_service": "api-gateway",
+        "action": "transient_cpu_spike",
+        "actions_taken": [
+          "POST http://localhost:8080/inject/reset → 200"
+        ],
+        "success": true,
+        "diagnosis": {
+          "root_cause": {
+            "root_service": "api-gateway",
+            "confidence": 0.7,
+            "failure_type": "transient_cpu_spike",
+            "reason": "AI batch diagnosis"
+          },
+          "recommendation": "Monitor. Since the service status is 'healthy', error rate is 0.0, and latency is 0.0, the CPU spike is likely a transient event (e.g., garbage collection, scheduled task, or short-lived traffic burst). No immediate intervention is required. If the spike persists or impacts latency, consider scaling the api-gateway or investigating recent deployment logs/scheduled jobs.",
+          "ai_enhanced": true
+        }
+      }
+    }
+  },
+  {
+    "msg_type": "incident_closed",
+    "sender_id": "reporting-agent-01",
+    "target_role": null,
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "report": {
+        "incident_id": "INC-0001",
+        "status": "RESOLVED",
+        "root_cause": {
+          "service": "api-gateway",
+          "confidence": 0.7,
+          "description": "AI batch diagnosis",
+          "propagation_path": []
+        },
+        "impact": {
+          "affected_services": [],
+          "count": 0
+        },
+        "remediation": {
+          "action": "transient_cpu_spike",
+          "steps": [
+            "POST http://localhost:8080/inject/reset → 200"
+          ]
+        },
+        "validation": {
+          "passed": true,
+          "checks": [
+            {
+              "check": "Health api-gateway",
+              "expected": "200 OK",
+              "actual": "200",
+              "passed": true
+            },
+            {
+              "check": "Health user-service",
+              "expected": "200 OK",
+              "actual": "200",
+              "passed": true
+            },
+            {
+              "check": "Health order-service",
+              "expected": "200 OK",
+              "actual": "200",
+              "passed": true
+            },
+            {
+              "check": "DB Health order-service",
+              "expected": "db_up: true",
+              "actual": "db_up: True",
+              "passed": true
+            },
+            {
+              "check": "Health payment-service",
+              "expected": "200 OK",
+              "actual": "200",
+              "passed": true
+            },
+            {
+              "check": "DB Health payment-service",
+              "expected": "db_up: true",
+              "actual": "db_up: True",
+              "passed": true
+            },
+            {
+              "check": "Active faults api-gateway",
+              "expected": "none",
+              "actual": "none",
+              "passed": true
+            }
+          ]
+        }
+      }
+    }
+  }
+]

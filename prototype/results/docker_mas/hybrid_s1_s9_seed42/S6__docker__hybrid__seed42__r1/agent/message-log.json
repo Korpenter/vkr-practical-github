@@ -1,0 +1,315 @@
+[
+  {
+    "msg_type": "anomaly_detected",
+    "sender_id": "monitor-agent-01",
+    "target_role": "diagnostics",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "service": "payment-service",
+      "anomalies": [
+        {
+          "metric": "db_health",
+          "value": "DOWN",
+          "threshold": "UP",
+          "method": "health_db_check"
+        },
+        {
+          "metric": "active_faults",
+          "value": [
+            "memory_leak",
+            "db_slow(3)"
+          ],
+          "threshold": "none",
+          "method": "inject_status"
+        }
+      ],
+      "telemetry_snapshot": {
+        "service": "payment-service",
+        "status": "degraded",
+        "cpu_usage": 0.0,
+        "memory_usage": 0.0,
+        "error_rate": 0.0,
+        "latency_ms": 0.0,
+        "health_ok": true,
+        "db_ok": false,
+        "active_faults": [
+          "memory_leak",
+          "db_slow(3)"
+        ],
+        "upstream_durations": {}
+      },
+      "severity": "critical"
+    }
+  },
+  {
+    "msg_type": "root_cause_found",
+    "sender_id": "diagnostics-agent-01",
+    "target_role": "response",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "incident_id": "INC-0001",
+      "reported_service": "payment-service",
+      "root_cause": {
+        "root_service": "payment-service",
+        "confidence": 0.85,
+        "path": [
+          "payment-service"
+        ],
+        "reason": "Явная активная инжекция отказа на payment-service",
+        "failure_type": "memory_leak"
+      },
+      "anomalies": [
+        {
+          "metric": "db_health",
+          "value": "DOWN",
+          "threshold": "UP",
+          "method": "health_db_check"
+        },
+        {
+          "metric": "active_faults",
+          "value": [
+            "memory_leak",
+            "db_slow(3)"
+          ],
+          "threshold": "none",
+          "method": "inject_status"
+        }
+      ],
+      "impacted_services": [
+        "payment-service"
+      ],
+      "impacted_count": 1,
+      "recommendation": "RESET: Сброс инжекции memory_leak на payment-service"
+    }
+  },
+  {
+    "msg_type": "remediation_applied",
+    "sender_id": "response-agent-01",
+    "target_role": "validation",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "root_service": "payment-service",
+      "action": "memory_leak",
+      "actions_taken": [
+        "POST http://localhost:8083/inject/reset → 200: успешно"
+      ],
+      "success": true,
+      "diagnosis": {
+        "incident_id": "INC-0001",
+        "reported_service": "payment-service",
+        "root_cause": {
+          "root_service": "payment-service",
+          "confidence": 0.85,
+          "path": [
+            "payment-service"
+          ],
+          "reason": "Явная активная инжекция отказа на payment-service",
+          "failure_type": "memory_leak"
+        },
+        "anomalies": [
+          {
+            "metric": "db_health",
+            "value": "DOWN",
+            "threshold": "UP",
+            "method": "health_db_check"
+          },
+          {
+            "metric": "active_faults",
+            "value": [
+              "memory_leak",
+              "db_slow(3)"
+            ],
+            "threshold": "none",
+            "method": "inject_status"
+          }
+        ],
+        "impacted_services": [
+          "payment-service"
+        ],
+        "impacted_count": 1,
+        "recommendation": "RESET: Сброс инжекции memory_leak на payment-service"
+      }
+    }
+  },
+  {
+    "msg_type": "validation_passed",
+    "sender_id": "validation-agent-01",
+    "target_role": "reporting",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "validation_passed": true,
+      "checks": [
+        {
+          "check": "Health api-gateway",
+          "expected": "200 OK",
+          "actual": "200",
+          "passed": true
+        },
+        {
+          "check": "Health user-service",
+          "expected": "200 OK",
+          "actual": "200",
+          "passed": true
+        },
+        {
+          "check": "Health order-service",
+          "expected": "200 OK",
+          "actual": "200",
+          "passed": true
+        },
+        {
+          "check": "DB Health order-service",
+          "expected": "db_up: true",
+          "actual": "db_up: True",
+          "passed": true
+        },
+        {
+          "check": "Health payment-service",
+          "expected": "200 OK",
+          "actual": "200",
+          "passed": true
+        },
+        {
+          "check": "DB Health payment-service",
+          "expected": "db_up: true",
+          "actual": "db_up: True",
+          "passed": true
+        },
+        {
+          "check": "Active faults payment-service",
+          "expected": "none",
+          "actual": "none",
+          "passed": true
+        }
+      ],
+      "error": "",
+      "remediation_data": {
+        "root_service": "payment-service",
+        "action": "memory_leak",
+        "actions_taken": [
+          "POST http://localhost:8083/inject/reset → 200: успешно"
+        ],
+        "success": true,
+        "diagnosis": {
+          "incident_id": "INC-0001",
+          "reported_service": "payment-service",
+          "root_cause": {
+            "root_service": "payment-service",
+            "confidence": 0.85,
+            "path": [
+              "payment-service"
+            ],
+            "reason": "Явная активная инжекция отказа на payment-service",
+            "failure_type": "memory_leak"
+          },
+          "anomalies": [
+            {
+              "metric": "db_health",
+              "value": "DOWN",
+              "threshold": "UP",
+              "method": "health_db_check"
+            },
+            {
+              "metric": "active_faults",
+              "value": [
+                "memory_leak",
+                "db_slow(3)"
+              ],
+              "threshold": "none",
+              "method": "inject_status"
+            }
+          ],
+          "impacted_services": [
+            "payment-service"
+          ],
+          "impacted_count": 1,
+          "recommendation": "RESET: Сброс инжекции memory_leak на payment-service"
+        }
+      }
+    }
+  },
+  {
+    "msg_type": "incident_closed",
+    "sender_id": "reporting-agent-01",
+    "target_role": null,
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "report": {
+        "incident_id": "INC-0001",
+        "status": "RESOLVED",
+        "root_cause": {
+          "service": "payment-service",
+          "confidence": 0.85,
+          "description": "Явная активная инжекция отказа на payment-service",
+          "propagation_path": [
+            "payment-service"
+          ]
+        },
+        "impact": {
+          "affected_services": [
+            "payment-service"
+          ],
+          "count": 1
+        },
+        "remediation": {
+          "action": "memory_leak",
+          "steps": [
+            "POST http://localhost:8083/inject/reset → 200: успешно"
+          ]
+        },
+        "validation": {
+          "passed": true,
+          "checks": [
+            {
+              "check": "Health api-gateway",
+              "expected": "200 OK",
+              "actual": "200",
+              "passed": true
+            },
+            {
+              "check": "Health user-service",
+              "expected": "200 OK",
+              "actual": "200",
+              "passed": true
+            },
+            {
+              "check": "Health order-service",
+              "expected": "200 OK",
+              "actual": "200",
+              "passed": true
+            },
+            {
+              "check": "DB Health order-service",
+              "expected": "db_up: true",
+              "actual": "db_up: True",
+              "passed": true
+            },
+            {
+              "check": "Health payment-service",
+              "expected": "200 OK",
+              "actual": "200",
+              "passed": true
+            },
+            {
+              "check": "DB Health payment-service",
+              "expected": "db_up: true",
+              "actual": "db_up: True",
+              "passed": true
+            },
+            {
+              "check": "Active faults payment-service",
+              "expected": "none",
+              "actual": "none",
+              "passed": true
+            }
+          ]
+        }
+      }
+    }
+  }
+]

@@ -1,0 +1,91 @@
+groups:
+  - name: service_alerts
+    rules:
+      # --- Detection: высокая частота ошибок ---
+      - alert: HighErrorRate
+        expr: rate(gateway_requests_total{status=~"5.."}[1m]) > 0.1
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "High error rate on api-gateway"
+          description: "5xx error rate > 0.1 req/s for 30s"
+
+      # --- Detection: сервис недоступен (healthcheck) ---
+      - alert: ServiceDown
+        expr: up == 0
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.job }} is down"
+          description: "Target {{ $labels.instance }} unreachable for 15s"
+
+      # --- Detection: база данных недоступна для зависимых сервисов ---
+      - alert: DatabaseUnavailable
+        expr: order_db_up == 0 or payment_db_up == 0
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "PostgreSQL is unavailable for application services"
+          description: "At least one service cannot connect to db-primary"
+
+      # --- Detection: высокая латентность ---
+      - alert: HighLatency
+        expr: histogram_quantile(0.95, rate(gateway_request_duration_seconds_bucket[1m])) > 2
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "High p95 latency on api-gateway"
+          description: "p95 latency > 2s for 30s"
+
+      # --- Detection: gateway ждёт медленный upstream ---
+      - alert: HighUpstreamLatency
+        expr: histogram_quantile(0.95, rate(gateway_upstream_duration_seconds_bucket[1m])) > 2
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "High upstream latency observed by api-gateway"
+          description: "p95 upstream wait time > 2s for 30s"
+
+      # --- Detection: memory leak в payment-service ---
+      - alert: MemoryLeak
+        expr: payment_memory_leak_mb > 50
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Memory leak detected in payment-service"
+          description: "Leaked memory > 50 MB"
+
+      # --- Detection: CPU spike в api-gateway ---
+      - alert: CPUSpike
+        expr: gateway_cpu_spike_active == 1
+        for: 10s
+        labels:
+          severity: critical
+        annotations:
+          summary: "CPU spike active on api-gateway"
+
+      # --- Detection: исчерпание пула соединений из-за order-service ---
+      - alert: ConnectionPoolExhaustion
+        expr: order_leaked_connections > 30
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Connection leak detected in order-service"
+          description: "order-service leaked more than 30 PostgreSQL connections"
+
+      # --- Detection: искусственно заполненная БД для S8 ---
+      - alert: DatabaseDiskPressure
+        expr: order_disk_fill_mb > 300
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Injected PostgreSQL disk pressure"
+          description: "order-service injected more than 300 MB of junk data"

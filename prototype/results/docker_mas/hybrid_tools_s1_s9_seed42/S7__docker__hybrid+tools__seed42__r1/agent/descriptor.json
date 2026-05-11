@@ -1,0 +1,18 @@
+{
+  "adapter_id": "http-hybrid-tools-adapter",
+  "agent_mode": "hybrid+tools",
+  "adapter_version": "1.0.0",
+  "contract_version": "adapter-http-1.0",
+  "capabilities": {
+    "detection": true,
+    "diagnosis": true,
+    "remediation": "autonomous",
+    "reporting": true
+  },
+  "external_dependencies": {
+    "llm": "required",
+    "tools": [
+      "mcp"
+    ]
+  }
+}

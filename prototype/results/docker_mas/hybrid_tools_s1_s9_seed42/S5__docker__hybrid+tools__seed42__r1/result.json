@@ -1,0 +1,66 @@
+{
+  "run_id": "S5__docker__hybrid+tools__seed42__r1",
+  "timestamp_utc": "2026-05-11T08:25:03Z",
+  "scenario_id": "S5",
+  "agent_mode": "hybrid+tools",
+  "seed": 42,
+  "llm_model": "google/gemini-3.1-flash-lite",
+  "mttd_s": 1.9372140089981258,
+  "mttr_s": 1.9527116379977087,
+  "manual_actions": 0,
+  "rca_correct": true,
+  "false_hypotheses": 0,
+  "first_action_correct": true,
+  "rca_completeness": 0.3333333333333333,
+  "recidivism": false,
+  "compute_cost_ms": 1867.452,
+  "token_cost": 832,
+  "detected_root_cause": "payment-service",
+  "ground_truth": [
+    "payment.memory_leak",
+    "payment-service.memory_leak",
+    "memory_leak"
+  ],
+  "actions_taken": [
+    "POST http://localhost:8083/inject/reset → 200: успешно"
+  ],
+  "errors": [],
+  "detections": [
+    {
+      "event_id": "det-0001",
+      "incident_id": "INC-0001",
+      "severity": "low",
+      "affected_service": "payment-service"
+    }
+  ],
+  "hypotheses": [
+    {
+      "event_id": "hyp-0002",
+      "incident_id": "INC-0001",
+      "root_cause_label": "payment-service",
+      "confidence": 0.7
+    }
+  ],
+  "action_requests": [
+    {
+      "request_id": "act-0003",
+      "incident_id": "INC-0001",
+      "action_class": "memory_leak",
+      "target": "payment-service",
+      "success": true,
+      "actions_taken": [
+        "POST http://localhost:8083/inject/reset → 200: успешно"
+      ]
+    }
+  ],
+  "usage_total": {
+    "runtime_ms": 1867.4516989995027,
+    "input_tokens": 555,
+    "output_tokens": 277,
+    "tool_tokens": 0,
+    "external_calls": 1
+  },
+  "tool_calls": [],
+  "ticks": 1,
+  "final_status": "recovered"
+}

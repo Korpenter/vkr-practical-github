@@ -1,0 +1,66 @@
+{
+  "run_id": "S7__docker__hybrid__seed42__r1",
+  "timestamp_utc": "2026-05-11T08:21:51Z",
+  "scenario_id": "S7",
+  "agent_mode": "hybrid",
+  "seed": 42,
+  "llm_model": "google/gemini-3.1-flash-lite",
+  "mttd_s": 2.139403184999537,
+  "mttr_s": 2.15490433100058,
+  "manual_actions": 0,
+  "rca_correct": true,
+  "false_hypotheses": 0,
+  "first_action_correct": true,
+  "rca_completeness": 0.3333333333333333,
+  "recidivism": false,
+  "compute_cost_ms": 1712.775,
+  "token_cost": 833,
+  "detected_root_cause": "api-gateway",
+  "ground_truth": [
+    "gateway.cpu_spike",
+    "api-gateway.cpu_spike",
+    "cpu_spike"
+  ],
+  "actions_taken": [
+    "POST http://localhost:8080/inject/reset → 200"
+  ],
+  "errors": [],
+  "detections": [
+    {
+      "event_id": "det-0001",
+      "incident_id": "INC-0001",
+      "severity": "low",
+      "affected_service": "api-gateway"
+    }
+  ],
+  "hypotheses": [
+    {
+      "event_id": "hyp-0002",
+      "incident_id": "INC-0001",
+      "root_cause_label": "api-gateway",
+      "confidence": 0.7
+    }
+  ],
+  "action_requests": [
+    {
+      "request_id": "act-0003",
+      "incident_id": "INC-0001",
+      "action_class": "transient_resource_exhaustion",
+      "target": "api-gateway",
+      "success": true,
+      "actions_taken": [
+        "POST http://localhost:8080/inject/reset → 200"
+      ]
+    }
+  ],
+  "usage_total": {
+    "runtime_ms": 1712.7746870028204,
+    "input_tokens": 555,
+    "output_tokens": 278,
+    "tool_tokens": 0,
+    "external_calls": 1
+  },
+  "tool_calls": [],
+  "ticks": 1,
+  "final_status": "recovered"
+}

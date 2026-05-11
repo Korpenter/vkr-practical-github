@@ -1,0 +1,16 @@
+{
+  "adapter_id": "http-hybrid-adapter",
+  "agent_mode": "hybrid",
+  "adapter_version": "1.0.0",
+  "contract_version": "adapter-http-1.0",
+  "capabilities": {
+    "detection": true,
+    "diagnosis": true,
+    "remediation": "autonomous",
+    "reporting": true
+  },
+  "external_dependencies": {
+    "llm": "required",
+    "tools": []
+  }
+}

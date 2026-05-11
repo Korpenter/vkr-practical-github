@@ -1,0 +1,533 @@
+{
+  "result_files": 34,
+  "by_mode": {
+    "hybrid": {
+      "runs": 12,
+      "recovered": 9,
+      "rca_correct": 12,
+      "median_mttd_s": 2.3515837024970097,
+      "median_mttr_s": 3.041926899997634,
+      "median_compute_cost_ms": 1946.6535,
+      "median_token_cost": 823.0
+    },
+    "hybrid+tools": {
+      "runs": 12,
+      "recovered": 12,
+      "rca_correct": 12,
+      "median_mttd_s": 3.10058558899982,
+      "median_mttr_s": 3.1179873574983503,
+      "median_compute_cost_ms": 2279.2385,
+      "median_token_cost": 828.5
+    },
+    "rule_based": {
+      "runs": 10,
+      "recovered": 10,
+      "rca_correct": 10,
+      "median_mttd_s": 0.5472858174980502,
+      "median_mttr_s": 0.5623683945013909,
+      "median_compute_cost_ms": 46.9035,
+      "median_token_cost": 0.0
+    }
+  },
+  "by_mode_scenario": {
+    "hybrid+tools::S1": {
+      "runs": 1,
+      "statuses": [
+        "recovered"
+      ],
+      "rca_correct": [
+        true
+      ],
+      "mttr_s": [
+        15.924266711997916
+      ],
+      "token_cost": [
+        0
+      ]
+    },
+    "hybrid+tools::S10": {
+      "runs": 1,
+      "statuses": [
+        "recovered"
+      ],
+      "rca_correct": [
+        true
+      ],
+      "mttr_s": [
+        4.6617842630003
+      ],
+      "token_cost": [
+        2575
+      ]
+    },
+    "hybrid+tools::S11": {
+      "runs": 1,
+      "statuses": [
+        "recovered"
+      ],
+      "rca_correct": [
+        true
+      ],
+      "mttr_s": [
+        3.598071799999161
+      ],
+      "token_cost": [
+        7868
+      ]
+    },
+    "hybrid+tools::S12": {
+      "runs": 1,
+      "statuses": [
+        "recovered"
+      ],
+      "rca_correct": [
+        true
+      ],
+      "mttr_s": [
+        4.823100784997223
+      ],
+      "token_cost": [
+        8210
+      ]
+    },
+    "hybrid+tools::S2": {
+      "runs": 1,
+      "statuses": [
+        "recovered"
+      ],
+      "rca_correct": [
+        true
+      ],
+      "mttr_s": [
+        3.1111281709963805
+      ],
+      "token_cost": [
+        0
+      ]
+    },
+    "hybrid+tools::S3": {
+      "runs": 1,
+      "statuses": [
+        "recovered"
+      ],
+      "rca_correct": [
+        true
+      ],
+      "mttr_s": [
+        2.6444219999975758
+      ],
+      "token_cost": [
+        825
+      ]
+    },
+    "hybrid+tools::S4": {
+      "runs": 1,
+      "statuses": [
+        "recovered"
+      ],
+      "rca_correct": [
+        true
+      ],
+      "mttr_s": [
+        2.0827286319981795
+      ],
+      "token_cost": [
+        802
+      ]
+    },
+    "hybrid+tools::S5": {
+      "runs": 1,
+      "statuses": [
+        "recovered"
+      ],
+      "rca_correct": [
+        true
+      ],
+      "mttr_s": [
+        1.9527116379977087
+      ],
+      "token_cost": [
+        832
+      ]
+    },
+    "hybrid+tools::S6": {
+      "runs": 1,
+      "statuses": [
+        "recovered"
+      ],
+      "rca_correct": [
+        true
+      ],
+      "mttr_s": [
+        3.12484654400032
+      ],
+      "token_cost": [
+        0
+      ]
+    },
+    "hybrid+tools::S7": {
+      "runs": 1,
+      "statuses": [
+        "recovered"
+      ],
+      "rca_correct": [
+        true
+      ],
+      "mttr_s": [
+        1.7261748719975003
+      ],
+      "token_cost": [
+        810
+      ]
+    },
+    "hybrid+tools::S8": {
+      "runs": 1,
+      "statuses": [
+        "recovered"
+      ],
+      "rca_correct": [
+        true
+      ],
+      "mttr_s": [
+        7.968601964996196
+      ],
+      "token_cost": [
+        850
+      ]
+    },
+    "hybrid+tools::S9": {
+      "runs": 1,
+      "statuses": [
+        "recovered"
+      ],
+      "rca_correct": [
+        true
+      ],
+      "mttr_s": [
+        1.980364285998803
+      ],
+      "token_cost": [
+        842
+      ]
+    },
+    "hybrid::S1": {
+      "runs": 1,
+      "statuses": [
+        "recovered"
+      ],
+      "rca_correct": [
+        true
+      ],
+      "mttr_s": [
+        16.19730520599842
+      ],
+      "token_cost": [
+        0
+      ]
+    },
+    "hybrid::S10": {
+      "runs": 1,
+      "statuses": [
+        "tool_required_unresolved"
+      ],
+      "rca_correct": [
+        true
+      ],
+      "mttr_s": [
+        null
+      ],
+      "token_cost": [
+        853
+      ]
+    },
+    "hybrid::S11": {
+      "runs": 1,
+      "statuses": [
+        "tool_required_unresolved"
+      ],
+      "rca_correct": [
+        true
+      ],
+      "mttr_s": [
+        null
+      ],
+      "token_cost": [
+        810
+      ]
+    },
+    "hybrid::S12": {
+      "runs": 1,
+      "statuses": [
+        "tool_required_unresolved"
+      ],
+      "rca_correct": [
+        true
+      ],
+      "mttr_s": [
+        null
+      ],
+      "token_cost": [
+        864
+      ]
+    },
+    "hybrid::S2": {
+      "runs": 1,
+      "statuses": [
+        "recovered"
+      ],
+      "rca_correct": [
+        true
+      ],
+      "mttr_s": [
+        3.1140834519974305
+      ],
+      "token_cost": [
+        0
+      ]
+    },
+    "hybrid::S3": {
+      "runs": 1,
+      "statuses": [
+        "recovered"
+      ],
+      "rca_correct": [
+        true
+      ],
+      "mttr_s": [
+        2.3847648249939084
+      ],
+      "token_cost": [
+        822
+      ]
+    },
+    "hybrid::S4": {
+      "runs": 1,
+      "statuses": [
+        "recovered"
+      ],
+      "rca_correct": [
+        true
+      ],
+      "mttr_s": [
+        2.090564120997442
+      ],
+      "token_cost": [
+        802
+      ]
+    },
+    "hybrid::S5": {
+      "runs": 1,
+      "statuses": [
+        "recovered"
+      ],
+      "rca_correct": [
+        true
+      ],
+      "mttr_s": [
+        3.041926899997634
+      ],
+      "token_cost": [
+        824
+      ]
+    },
+    "hybrid::S6": {
+      "runs": 1,
+      "statuses": [
+        "recovered"
+      ],
+      "rca_correct": [
+        true
+      ],
+      "mttr_s": [
+        3.115437925000151
+      ],
+      "token_cost": [
+        0
+      ]
+    },
+    "hybrid::S7": {
+      "runs": 1,
+      "statuses": [
+        "recovered"
+      ],
+      "rca_correct": [
+        true
+      ],
+      "mttr_s": [
+        2.15490433100058
+      ],
+      "token_cost": [
+        833
+      ]
+    },
+    "hybrid::S8": {
+      "runs": 1,
+      "statuses": [
+        "recovered"
+      ],
+      "rca_correct": [
+        true
+      ],
+      "mttr_s": [
+        6.728994489996694
+      ],
+      "token_cost": [
+        851
+      ]
+    },
+    "hybrid::S9": {
+      "runs": 1,
+      "statuses": [
+        "recovered"
+      ],
+      "rca_correct": [
+        true
+      ],
+      "mttr_s": [
+        2.2271034689983935
+      ],
+      "token_cost": [
+        858
+      ]
+    },
+    "rule_based::S1": {
+      "runs": 1,
+      "statuses": [
+        "recovered"
+      ],
+      "rca_correct": [
+        true
+      ],
+      "mttr_s": [
+        15.832377230995917
+      ],
+      "token_cost": [
+        0
+      ]
+    },
+    "rule_based::S2": {
+      "runs": 1,
+      "statuses": [
+        "recovered"
+      ],
+      "rca_correct": [
+        true
+      ],
+      "mttr_s": [
+        3.116784245998133
+      ],
+      "token_cost": [
+        0
+      ]
+    },
+    "rule_based::S3": {
+      "runs": 1,
+      "statuses": [
+        "recovered"
+      ],
+      "rca_correct": [
+        true
+      ],
+      "mttr_s": [
+        0.11686879600165412
+      ],
+      "token_cost": [
+        0
+      ]
+    },
+    "rule_based::S4": {
+      "runs": 1,
+      "statuses": [
+        "recovered"
+      ],
+      "rca_correct": [
+        true
+      ],
+      "mttr_s": [
+        0.1360002910005278
+      ],
+      "token_cost": [
+        0
+      ]
+    },
+    "rule_based::S5": {
+      "runs": 1,
+      "statuses": [
+        "recovered"
+      ],
+      "rca_correct": [
+        true
+      ],
+      "mttr_s": [
+        0.11269495499436744
+      ],
+      "token_cost": [
+        0
+      ]
+    },
+    "rule_based::S6": {
+      "runs": 1,
+      "statuses": [
+        "recovered"
+      ],
+      "rca_correct": [
+        true
+      ],
+      "mttr_s": [
+        3.1120360780041665
+      ],
+      "token_cost": [
+        0
+      ]
+    },
+    "rule_based::S7": {
+      "runs": 2,
+      "statuses": [
+        "recovered",
+        "recovered"
+      ],
+      "rca_correct": [
+        true,
+        true
+      ],
+      "mttr_s": [
+        0.6986086249962682,
+        0.42612816400651354
+      ],
+      "token_cost": [
+        0,
+        0
+      ]
+    },
+    "rule_based::S8": {
+      "runs": 1,
+      "statuses": [
+        "recovered"
+      ],
+      "rca_correct": [
+        true
+      ],
+      "mttr_s": [
+        7.175546651000332
+      ],
+      "token_cost": [
+        0
+      ]
+    },
+    "rule_based::S9": {
+      "runs": 1,
+      "statuses": [
+        "recovered"
+      ],
+      "rca_correct": [
+        true
+      ],
+      "mttr_s": [
+        0.1272394190018531
+      ],
+      "token_cost": [
+        0
+      ]
+    }
+  }
+}

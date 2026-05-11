@@ -1,0 +1,206 @@
+# docker-compose.yml — стенд практического сравнения
+# Mini E-Commerce: 4 микросервиса + PostgreSQL + мониторинг (Prometheus, Grafana, Zabbix)
+#
+# Запуск:  docker compose up -d --build
+# Остановка: docker compose down -v
+
+services:
+  # ============================================================
+  # Тестируемое приложение
+  # ============================================================
+  api-gateway:
+    build: ./services/api_gateway
+    container_name: api-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      - USER_SERVICE_URL=http://user-service:8081
+      - ORDER_SERVICE_URL=http://order-service:8082
+    depends_on:
+      - user-service
+      - order-service
+    restart: unless-stopped
+
+  user-service:
+    build: ./services/user_service
+    container_name: user-service
+    ports:
+      - "8081:8081"
+    restart: unless-stopped
+
+  order-service:
+    build: ./services/order_service
+    container_name: order-service
+    ports:
+      - "8082:8082"
+    environment:
+      - PAYMENT_SERVICE_URL=http://payment-service:8083
+      - DATABASE_URL=host=db-primary port=5432 dbname=appdb user=appuser password=apppass
+    depends_on:
+      db-primary:
+        condition: service_healthy
+      payment-service:
+        condition: service_started
+    restart: unless-stopped
+
+  payment-service:
+    build: ./services/payment_service
+    container_name: payment-service
+    ports:
+      - "8083:8083"
+    environment:
+      - DATABASE_URL=host=db-primary port=5432 dbname=appdb user=appuser password=apppass
+    depends_on:
+      db-primary:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db-primary:
+    image: postgres:16-alpine
+    container_name: db-primary
+    ports:
+      - "5432:5432"
+    command: ["postgres", "-c", "max_connections=50"]
+    environment:
+      POSTGRES_DB: appdb
+      POSTGRES_USER: appuser
+      POSTGRES_PASSWORD: apppass
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U appuser -d appdb"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  # ============================================================
+  # Стек B: Prometheus + Grafana + Alertmanager
+  # ============================================================
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/prometheus/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--web.enable-lifecycle'
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.1.0
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    container_name: alertmanager
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./monitoring/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    restart: unless-stopped
+
+  # ============================================================
+  # Стек A: Zabbix Server + Web + Agent
+  # ============================================================
+  zabbix-db:
+    image: postgres:16-alpine
+    container_name: zabbix-db
+    environment:
+      POSTGRES_DB: zabbix
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: zabbix_pass
+    volumes:
+      - zabbix_pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  zabbix-server:
+    image: zabbix/zabbix-server-pgsql:7.0-alpine-latest
+    container_name: zabbix-server
+    ports:
+      - "10051:10051"
+    environment:
+      DB_SERVER_HOST: zabbix-db
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: zabbix_pass
+      POSTGRES_DB: zabbix
+    depends_on:
+      - zabbix-db
+    restart: unless-stopped
+
+  zabbix-web:
+    image: zabbix/zabbix-web-nginx-pgsql:7.0-alpine-latest
+    container_name: zabbix-web
+    ports:
+      - "8088:8080"
+    environment:
+      DB_SERVER_HOST: zabbix-db
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: zabbix_pass
+      POSTGRES_DB: zabbix
+      ZBX_SERVER_HOST: zabbix-server
+    depends_on:
+      - zabbix-server
+    restart: unless-stopped
+
+  zabbix-agent:
+    image: zabbix/zabbix-agent2:7.0-alpine-latest
+    container_name: zabbix-agent
+    environment:
+      ZBX_HOSTNAME: ecommerce-agent
+      ZBX_SERVER_HOST: zabbix-server
+      ZBX_ACTIVE_ALLOW: "true"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - zabbix-server
+    restart: unless-stopped
+
+  # ============================================================
+  # Нагрузочный профиль для S4: gateway ждёт медленный upstream
+  # ============================================================
+  load-generator:
+    image: python:3.11-slim
+    container_name: load-generator
+    command:
+      - python3
+      - -c
+      - |
+        import threading, time, urllib.request
+
+        def worker():
+            while True:
+                try:
+                    urllib.request.urlopen("http://api-gateway:8080/api/users", timeout=10).read()
+                except Exception:
+                    pass
+
+        for _ in range(10):
+            threading.Thread(target=worker, daemon=True).start()
+
+        while True:
+            time.sleep(60)
+    depends_on:
+      - api-gateway
+    profiles:
+      - load
+    restart: "no"
+
+volumes:
+  pgdata:
+  zabbix_pgdata:
