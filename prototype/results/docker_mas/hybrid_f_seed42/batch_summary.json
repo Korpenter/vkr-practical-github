@@ -1,0 +1,212 @@
+{
+  "agent_mode": "hybrid",
+  "total_runs": 3,
+  "recovered": 0,
+  "timeout": 0,
+  "errors": 0,
+  "rca_correct": 3,
+  "rca_accuracy": 1.0,
+  "avg_mttd_s": 1.9119600926642306,
+  "avg_mttr_s": 0.0,
+  "total_tokens": 2527,
+  "runs": [
+    {
+      "run_id": "S10__docker__hybrid__seed42__r1",
+      "timestamp_utc": "2026-05-11T08:15:13Z",
+      "scenario_id": "S10",
+      "agent_mode": "hybrid",
+      "seed": 42,
+      "llm_model": "google/gemini-3.1-flash-lite",
+      "mttd_s": 2.334416240999417,
+      "mttr_s": null,
+      "manual_actions": 0,
+      "rca_correct": true,
+      "false_hypotheses": 0,
+      "first_action_correct": true,
+      "rca_completeness": 0.3333333333333333,
+      "recidivism": false,
+      "compute_cost_ms": 2046.629,
+      "token_cost": 853,
+      "detected_root_cause": "order-service",
+      "ground_truth": [
+        "db.lock_contention",
+        "order-service.db_lock",
+        "db_lock"
+      ],
+      "actions_taken": [
+        "Требуется инструментальный доступ: Устранение lock contention через pg_terminate_backend"
+      ],
+      "errors": [],
+      "detections": [
+        {
+          "event_id": "det-0001",
+          "incident_id": "INC-0001",
+          "severity": "low",
+          "affected_service": "order-service"
+        }
+      ],
+      "hypotheses": [
+        {
+          "event_id": "hyp-0002",
+          "incident_id": "INC-0001",
+          "root_cause_label": "order-service",
+          "confidence": 0.7
+        }
+      ],
+      "action_requests": [
+        {
+          "request_id": "act-0003",
+          "incident_id": "INC-0001",
+          "action_class": "db_lock",
+          "target": "order-service",
+          "success": false,
+          "actions_taken": [
+            "Требуется инструментальный доступ: Устранение lock contention через pg_terminate_backend"
+          ]
+        }
+      ],
+      "usage_total": {
+        "runtime_ms": 2046.629190997919,
+        "input_tokens": 555,
+        "output_tokens": 298,
+        "tool_tokens": 0,
+        "external_calls": 1
+      },
+      "tool_calls": [],
+      "ticks": 1,
+      "final_status": "tool_required_unresolved"
+    },
+    {
+      "run_id": "S11__docker__hybrid__seed42__r1",
+      "timestamp_utc": "2026-05-11T08:15:13Z",
+      "scenario_id": "S11",
+      "agent_mode": "hybrid",
+      "seed": 42,
+      "llm_model": "google/gemini-3.1-flash-lite",
+      "mttd_s": 1.621367248997558,
+      "mttr_s": null,
+      "manual_actions": 0,
+      "rca_correct": true,
+      "false_hypotheses": 0,
+      "first_action_correct": true,
+      "rca_completeness": 0.3333333333333333,
+      "recidivism": false,
+      "compute_cost_ms": 1553.018,
+      "token_cost": 810,
+      "detected_root_cause": "payment-service",
+      "ground_truth": [
+        "payment.auth_config_error",
+        "payment-service.auth_failure",
+        "auth_config_error"
+      ],
+      "actions_taken": [
+        "Требуется инструментальный доступ: Исправление ошибки конфигурации аутентификации"
+      ],
+      "errors": [],
+      "detections": [
+        {
+          "event_id": "det-0001",
+          "incident_id": "INC-0001",
+          "severity": "low",
+          "affected_service": "payment-service"
+        }
+      ],
+      "hypotheses": [
+        {
+          "event_id": "hyp-0002",
+          "incident_id": "INC-0001",
+          "root_cause_label": "payment-service",
+          "confidence": 0.7
+        }
+      ],
+      "action_requests": [
+        {
+          "request_id": "act-0003",
+          "incident_id": "INC-0001",
+          "action_class": "auth_config_error",
+          "target": "payment-service",
+          "success": false,
+          "actions_taken": [
+            "Требуется инструментальный доступ: Исправление ошибки конфигурации аутентификации"
+          ]
+        }
+      ],
+      "usage_total": {
+        "runtime_ms": 1553.0175710009644,
+        "input_tokens": 555,
+        "output_tokens": 255,
+        "tool_tokens": 0,
+        "external_calls": 1
+      },
+      "tool_calls": [],
+      "ticks": 1,
+      "final_status": "tool_required_unresolved"
+    },
+    {
+      "run_id": "S12__docker__hybrid__seed42__r1",
+      "timestamp_utc": "2026-05-11T08:15:13Z",
+      "scenario_id": "S12",
+      "agent_mode": "hybrid",
+      "seed": 42,
+      "llm_model": "google/gemini-3.1-flash-lite",
+      "mttd_s": 1.780096787995717,
+      "mttr_s": null,
+      "manual_actions": 0,
+      "rca_correct": true,
+      "false_hypotheses": 0,
+      "first_action_correct": true,
+      "rca_completeness": 0.3333333333333333,
+      "recidivism": false,
+      "compute_cost_ms": 1713.382,
+      "token_cost": 864,
+      "detected_root_cause": "api-gateway",
+      "ground_truth": [
+        "gateway.misconfiguration",
+        "api-gateway.wrong_upstream",
+        "misconfiguration"
+      ],
+      "actions_taken": [
+        "Требуется инструментальный доступ: Исправление неверного UPSTREAM_URL"
+      ],
+      "errors": [],
+      "detections": [
+        {
+          "event_id": "det-0001",
+          "incident_id": "INC-0001",
+          "severity": "low",
+          "affected_service": "api-gateway"
+        }
+      ],
+      "hypotheses": [
+        {
+          "event_id": "hyp-0002",
+          "incident_id": "INC-0001",
+          "root_cause_label": "api-gateway",
+          "confidence": 0.7
+        }
+      ],
+      "action_requests": [
+        {
+          "request_id": "act-0003",
+          "incident_id": "INC-0001",
+          "action_class": "misconfiguration",
+          "target": "api-gateway",
+          "success": false,
+          "actions_taken": [
+            "Требуется инструментальный доступ: Исправление неверного UPSTREAM_URL"
+          ]
+        }
+      ],
+      "usage_total": {
+        "runtime_ms": 1713.3824179982184,
+        "input_tokens": 564,
+        "output_tokens": 300,
+        "tool_tokens": 0,
+        "external_calls": 1
+      },
+      "tool_calls": [],
+      "ticks": 1,
+      "final_status": "tool_required_unresolved"
+    }
+  ]
+}

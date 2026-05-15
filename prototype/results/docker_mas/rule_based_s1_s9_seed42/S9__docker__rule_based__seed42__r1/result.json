@@ -1,0 +1,66 @@
+{
+  "run_id": "S9__docker__rule_based__seed42__r1",
+  "timestamp_utc": "2026-05-11T02:11:10Z",
+  "scenario_id": "S9",
+  "agent_mode": "rule_based",
+  "seed": 42,
+  "llm_model": null,
+  "mttd_s": 0.11204405600437894,
+  "mttr_s": 0.1272394190018531,
+  "manual_actions": 0,
+  "rca_correct": true,
+  "false_hypotheses": 0,
+  "first_action_correct": true,
+  "rca_completeness": 0.3333333333333333,
+  "recidivism": false,
+  "compute_cost_ms": 50.19,
+  "token_cost": 0,
+  "detected_root_cause": "order-service",
+  "ground_truth": [
+    "order.connection_leak",
+    "order-service.connection_leak",
+    "connection_leak"
+  ],
+  "actions_taken": [
+    "POST http://localhost:8082/inject/reset → 200: успешно"
+  ],
+  "errors": [],
+  "detections": [
+    {
+      "event_id": "det-0001",
+      "incident_id": "INC-0001",
+      "severity": "low",
+      "affected_service": "order-service"
+    }
+  ],
+  "hypotheses": [
+    {
+      "event_id": "hyp-0002",
+      "incident_id": "INC-0001",
+      "root_cause_label": "order-service",
+      "confidence": 0.85
+    }
+  ],
+  "action_requests": [
+    {
+      "request_id": "act-0003",
+      "incident_id": "INC-0001",
+      "action_class": "connection_leak",
+      "target": "order-service",
+      "success": true,
+      "actions_taken": [
+        "POST http://localhost:8082/inject/reset → 200: успешно"
+      ]
+    }
+  ],
+  "usage_total": {
+    "runtime_ms": 50.18992399709532,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "tool_tokens": 0,
+    "external_calls": 0
+  },
+  "tool_calls": [],
+  "ticks": 1,
+  "final_status": "recovered"
+}

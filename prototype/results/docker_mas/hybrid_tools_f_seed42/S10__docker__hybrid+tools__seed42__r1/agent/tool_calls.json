@@ -1,0 +1,69 @@
+[
+  {
+    "tool": "execute_sql",
+    "arguments": {
+      "query": "SELECT pid, usename, state, query, wait_event_type, wait_event FROM pg_stat_activity WHERE wait_event_type = 'Lock';"
+    },
+    "timestamp": 1778487471.1673825,
+    "result": {
+      "success": true,
+      "result": "pid | usename | state | query | wait_event_type | wait_event\n------------------------------------------------------------\n35196 | appuser | active | UPDATE lock_probe SET value = value + 1, updated_at = now() WHERE id = 1 | Lock | transactionid",
+      "error": null,
+      "row_count": 1,
+      "columns": [
+        "pid",
+        "usename",
+        "state",
+        "query",
+        "wait_event_type",
+        "wait_event"
+      ]
+    }
+  },
+  {
+    "tool": "execute_sql",
+    "arguments": {
+      "query": "SELECT pid, application_name, state, wait_event_type, wait_event, left(query, 120) AS query FROM pg_stat_activity WHERE application_name LIKE 'order-service-db-lock%' OR wait_event_type = 'Lock' ORDER BY pid"
+    },
+    "timestamp": 1778487471.251095,
+    "result": {
+      "success": true,
+      "result": "pid | application_name | state | wait_event_type | wait_event | query\n---------------------------------------------------------------------\n35195 | order-service-db-lock-blocker | idle in transaction | Client | ClientRead | UPDATE lock_probe SET value = value + 1, updated_at = now() WHERE id = 1\n35196 | order-service-db-lock-waiter | active | Lock | transactionid | UPDATE lock_probe SET value = value + 1, updated_at = now() WHERE id = 1",
+      "error": null,
+      "row_count": 2,
+      "columns": [
+        "pid",
+        "application_name",
+        "state",
+        "wait_event_type",
+        "wait_event",
+        "query"
+      ]
+    }
+  },
+  {
+    "tool": "execute_sql_write",
+    "arguments": {
+      "query": "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name = 'order-service-db-lock-blocker'"
+    },
+    "timestamp": 1778487471.2639282,
+    "result": {
+      "success": true,
+      "result": "(True,)",
+      "error": null
+    }
+  },
+  {
+    "tool": "http_post",
+    "arguments": {
+      "url": "http://localhost:8082/inject/reset"
+    },
+    "timestamp": 1778487471.27393,
+    "result": {
+      "success": true,
+      "result": "{\"status\":\"faults_cleared\"}\n",
+      "error": null,
+      "status_code": 200
+    }
+  }
+]

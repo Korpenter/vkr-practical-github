@@ -1,0 +1,510 @@
+[
+  {
+    "msg_type": "anomaly_detected",
+    "sender_id": "monitor-agent-01",
+    "target_role": "diagnostics",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "service": "api-gateway",
+      "anomalies": [
+        {
+          "metric": "active_faults",
+          "value": [
+            "wrong_upstream(order-service)"
+          ],
+          "threshold": "none",
+          "method": "inject_status"
+        }
+      ],
+      "telemetry_snapshot": {
+        "service": "api-gateway",
+        "status": "healthy",
+        "cpu_usage": 0.0,
+        "memory_usage": 0.0,
+        "error_rate": 0.0,
+        "latency_ms": 0.0,
+        "health_ok": true,
+        "db_ok": null,
+        "active_faults": [
+          "wrong_upstream(order-service)"
+        ],
+        "upstream_durations": {}
+      },
+      "severity": "low"
+    }
+  },
+  {
+    "msg_type": "root_cause_found",
+    "sender_id": "ai-diagnostics-mcp",
+    "target_role": "orchestrator",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "root_cause": {
+        "root_service": "api-gateway",
+        "confidence": 1.0,
+        "failure_type": "misconfiguration",
+        "reason": "AI+MCP diagnosis"
+      },
+      "recommendation": "Выполнить сброс инъекций ошибок через API эндпоинт /inject/reset, чтобы восстановить корректную конфигурацию upstream-сервисов. В production-среде необходимо ограничить доступ к эндпоинтам /inject/* для предотвращения несанкционированного изменения конфигурации.",
+      "ai_enhanced": true,
+      "tool_calls": [
+        {
+          "tool": "docker_exec",
+          "result": {
+            "success": true,
+            "result": "ORDER_SERVICE_URL=http://order-service:8082\n",
+            "error": null
+          }
+        },
+        {
+          "tool": "docker_logs",
+          "result": {
+            "success": true,
+            "result": "[api-gateway] UPSTREAM_CONFIG_ERROR injected: ORDER_SERVICE_URL=http://wrong-upstream.invalid:65535\n172.18.0.5 - - [11/May/2026 08:16:57] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:17:12] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:17:27] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:32] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:33] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:33] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:33] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:33] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:38] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:38] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:17:42] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:43] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:43] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:48] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:48] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:52] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:52] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:52] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:53] \"GET /health HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:17:57] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:03] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:03] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:08] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:08] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:18:12] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:13] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:13] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:16] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:21] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:22] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:22] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:22] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:22] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:27] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:27] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:18:27] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:32] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:32] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:37] \"POST /inject/wrong_upstream HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:37] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:37] \"GET /inject/status HTTP/1.1\" 200 -\n",
+            "error": null
+          }
+        },
+        {
+          "tool": "docker_exec",
+          "arguments": {
+            "container": "api-gateway",
+            "command": "printenv USER_SERVICE_URL; printenv ORDER_SERVICE_URL"
+          },
+          "result": {
+            "success": true,
+            "result": "http://user-service:8081\nhttp://order-service:8082\n",
+            "error": null
+          }
+        },
+        {
+          "tool": "docker_logs",
+          "arguments": {
+            "container": "api-gateway",
+            "tail": 80
+          },
+          "result": {
+            "success": true,
+            "result": "set HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:20] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:25] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:25] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:25] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:25] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:25] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:16:27] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:30] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:30] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:35] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:35] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:40] \"POST /inject/wrong_upstream HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:40] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:40] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:16:42] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:43] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:45] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:45] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:45] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:45] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:45] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:45] \"GET /health HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:16:57] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:17:12] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:17:27] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:32] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:33] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:33] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:33] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:33] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:38] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:38] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:17:42] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:43] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:43] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:48] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:48] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:52] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:52] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:52] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:53] \"GET /health HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:17:57] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:03] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:03] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:08] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:08] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:18:12] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:13] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:13] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:16] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:21] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:22] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:22] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:22] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:22] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:27] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:27] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:18:27] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:32] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:32] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:37] \"POST /inject/wrong_upstream HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:37] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:37] \"GET /inject/status HTTP/1.1\" 200 -\n",
+            "error": null
+          }
+        },
+        {
+          "tool": "http_post",
+          "arguments": {
+            "url": "http://localhost:8080/inject/reset"
+          },
+          "result": {
+            "success": true,
+            "result": "{\"status\":\"faults_cleared\"}\n",
+            "error": null,
+            "status_code": 200
+          }
+        }
+      ]
+    }
+  },
+  {
+    "msg_type": "remediation_applied",
+    "sender_id": "mcp-response-policy",
+    "target_role": "validation",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "root_service": "api-gateway",
+      "action": "misconfiguration",
+      "actions_taken": [
+        "docker_exec({\"container\": \"api-gateway\", \"command\": \"env | grep ORDER_SERVICE\"})",
+        "docker_logs({\"container\": \"api-gateway\", \"tail\": 50})",
+        "docker_exec({\"container\": \"api-gateway\", \"command\": \"printenv USER_SERVICE_URL; printenv ORDER_SERVICE_URL\"})",
+        "docker_logs({\"container\": \"api-gateway\", \"tail\": 80})",
+        "http_post({\"url\": \"http://localhost:8080/inject/reset\"})"
+      ],
+      "success": true,
+      "diagnosis": {
+        "root_cause": {
+          "root_service": "api-gateway",
+          "confidence": 1.0,
+          "failure_type": "misconfiguration",
+          "reason": "AI+MCP diagnosis"
+        },
+        "recommendation": "Выполнить сброс инъекций ошибок через API эндпоинт /inject/reset, чтобы восстановить корректную конфигурацию upstream-сервисов. В production-среде необходимо ограничить доступ к эндпоинтам /inject/* для предотвращения несанкционированного изменения конфигурации.",
+        "ai_enhanced": true,
+        "tool_calls": [
+          {
+            "tool": "docker_exec",
+            "result": {
+              "success": true,
+              "result": "ORDER_SERVICE_URL=http://order-service:8082\n",
+              "error": null
+            }
+          },
+          {
+            "tool": "docker_logs",
+            "result": {
+              "success": true,
+              "result": "[api-gateway] UPSTREAM_CONFIG_ERROR injected: ORDER_SERVICE_URL=http://wrong-upstream.invalid:65535\n172.18.0.5 - - [11/May/2026 08:16:57] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:17:12] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:17:27] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:32] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:33] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:33] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:33] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:33] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:38] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:38] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:17:42] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:43] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:43] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:48] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:48] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:52] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:52] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:52] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:53] \"GET /health HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:17:57] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:03] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:03] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:08] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:08] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:18:12] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:13] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:13] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:16] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:21] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:22] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:22] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:22] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:22] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:27] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:27] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:18:27] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:32] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:32] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:37] \"POST /inject/wrong_upstream HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:37] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:37] \"GET /inject/status HTTP/1.1\" 200 -\n",
+              "error": null
+            }
+          },
+          {
+            "tool": "docker_exec",
+            "arguments": {
+              "container": "api-gateway",
+              "command": "printenv USER_SERVICE_URL; printenv ORDER_SERVICE_URL"
+            },
+            "result": {
+              "success": true,
+              "result": "http://user-service:8081\nhttp://order-service:8082\n",
+              "error": null
+            }
+          },
+          {
+            "tool": "docker_logs",
+            "arguments": {
+              "container": "api-gateway",
+              "tail": 80
+            },
+            "result": {
+              "success": true,
+              "result": "set HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:20] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:25] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:25] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:25] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:25] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:25] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:16:27] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:30] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:30] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:35] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:35] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:40] \"POST /inject/wrong_upstream HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:40] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:40] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:16:42] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:43] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:45] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:45] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:45] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:45] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:45] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:45] \"GET /health HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:16:57] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:17:12] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:17:27] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:32] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:33] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:33] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:33] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:33] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:38] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:38] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:17:42] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:43] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:43] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:48] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:48] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:52] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:52] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:52] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:53] \"GET /health HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:17:57] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:03] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:03] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:08] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:08] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:18:12] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:13] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:13] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:16] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:21] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:22] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:22] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:22] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:22] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:27] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:27] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:18:27] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:32] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:32] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:37] \"POST /inject/wrong_upstream HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:37] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:37] \"GET /inject/status HTTP/1.1\" 200 -\n",
+              "error": null
+            }
+          },
+          {
+            "tool": "http_post",
+            "arguments": {
+              "url": "http://localhost:8080/inject/reset"
+            },
+            "result": {
+              "success": true,
+              "result": "{\"status\":\"faults_cleared\"}\n",
+              "error": null,
+              "status_code": 200
+            }
+          }
+        ]
+      },
+      "tool_calls": [
+        {
+          "tool": "docker_exec",
+          "result": {
+            "success": true,
+            "result": "ORDER_SERVICE_URL=http://order-service:8082\n",
+            "error": null
+          }
+        },
+        {
+          "tool": "docker_logs",
+          "result": {
+            "success": true,
+            "result": "[api-gateway] UPSTREAM_CONFIG_ERROR injected: ORDER_SERVICE_URL=http://wrong-upstream.invalid:65535\n172.18.0.5 - - [11/May/2026 08:16:57] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:17:12] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:17:27] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:32] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:33] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:33] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:33] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:33] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:38] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:38] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:17:42] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:43] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:43] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:48] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:48] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:52] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:52] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:52] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:53] \"GET /health HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:17:57] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:03] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:03] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:08] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:08] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:18:12] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:13] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:13] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:16] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:21] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:22] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:22] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:22] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:22] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:27] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:27] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:18:27] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:32] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:32] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:37] \"POST /inject/wrong_upstream HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:37] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:37] \"GET /inject/status HTTP/1.1\" 200 -\n",
+            "error": null
+          }
+        },
+        {
+          "tool": "docker_exec",
+          "arguments": {
+            "container": "api-gateway",
+            "command": "printenv USER_SERVICE_URL; printenv ORDER_SERVICE_URL"
+          },
+          "result": {
+            "success": true,
+            "result": "http://user-service:8081\nhttp://order-service:8082\n",
+            "error": null
+          }
+        },
+        {
+          "tool": "docker_logs",
+          "arguments": {
+            "container": "api-gateway",
+            "tail": 80
+          },
+          "result": {
+            "success": true,
+            "result": "set HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:20] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:25] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:25] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:25] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:25] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:25] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:16:27] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:30] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:30] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:35] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:35] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:40] \"POST /inject/wrong_upstream HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:40] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:40] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:16:42] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:43] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:45] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:45] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:45] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:45] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:45] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:45] \"GET /health HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:16:57] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:17:12] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:17:27] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:32] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:33] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:33] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:33] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:33] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:38] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:38] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:17:42] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:43] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:43] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:48] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:48] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:52] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:52] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:52] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:53] \"GET /health HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:17:57] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:03] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:03] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:08] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:08] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:18:12] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:13] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:13] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:16] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:21] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:22] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:22] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:22] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:22] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:27] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:27] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:18:27] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:32] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:32] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:37] \"POST /inject/wrong_upstream HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:37] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:37] \"GET /inject/status HTTP/1.1\" 200 -\n",
+            "error": null
+          }
+        },
+        {
+          "tool": "http_post",
+          "arguments": {
+            "url": "http://localhost:8080/inject/reset"
+          },
+          "result": {
+            "success": true,
+            "result": "{\"status\":\"faults_cleared\"}\n",
+            "error": null,
+            "status_code": 200
+          }
+        }
+      ]
+    }
+  },
+  {
+    "msg_type": "validation_passed",
+    "sender_id": "validation-agent-01",
+    "target_role": "reporting",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "validation_passed": true,
+      "checks": [
+        {
+          "check": "Health api-gateway",
+          "expected": "200 OK",
+          "actual": "200",
+          "passed": true
+        },
+        {
+          "check": "Health user-service",
+          "expected": "200 OK",
+          "actual": "200",
+          "passed": true
+        },
+        {
+          "check": "Health order-service",
+          "expected": "200 OK",
+          "actual": "200",
+          "passed": true
+        },
+        {
+          "check": "DB Health order-service",
+          "expected": "db_up: true",
+          "actual": "db_up: True",
+          "passed": true
+        },
+        {
+          "check": "Health payment-service",
+          "expected": "200 OK",
+          "actual": "200",
+          "passed": true
+        },
+        {
+          "check": "DB Health payment-service",
+          "expected": "db_up: true",
+          "actual": "db_up: True",
+          "passed": true
+        },
+        {
+          "check": "Active faults api-gateway",
+          "expected": "none",
+          "actual": "none",
+          "passed": true
+        }
+      ],
+      "error": "",
+      "remediation_data": {
+        "root_service": "api-gateway",
+        "action": "misconfiguration",
+        "actions_taken": [
+          "docker_exec({\"container\": \"api-gateway\", \"command\": \"env | grep ORDER_SERVICE\"})",
+          "docker_logs({\"container\": \"api-gateway\", \"tail\": 50})",
+          "docker_exec({\"container\": \"api-gateway\", \"command\": \"printenv USER_SERVICE_URL; printenv ORDER_SERVICE_URL\"})",
+          "docker_logs({\"container\": \"api-gateway\", \"tail\": 80})",
+          "http_post({\"url\": \"http://localhost:8080/inject/reset\"})"
+        ],
+        "success": true,
+        "diagnosis": {
+          "root_cause": {
+            "root_service": "api-gateway",
+            "confidence": 1.0,
+            "failure_type": "misconfiguration",
+            "reason": "AI+MCP diagnosis"
+          },
+          "recommendation": "Выполнить сброс инъекций ошибок через API эндпоинт /inject/reset, чтобы восстановить корректную конфигурацию upstream-сервисов. В production-среде необходимо ограничить доступ к эндпоинтам /inject/* для предотвращения несанкционированного изменения конфигурации.",
+          "ai_enhanced": true,
+          "tool_calls": [
+            {
+              "tool": "docker_exec",
+              "result": {
+                "success": true,
+                "result": "ORDER_SERVICE_URL=http://order-service:8082\n",
+                "error": null
+              }
+            },
+            {
+              "tool": "docker_logs",
+              "result": {
+                "success": true,
+                "result": "[api-gateway] UPSTREAM_CONFIG_ERROR injected: ORDER_SERVICE_URL=http://wrong-upstream.invalid:65535\n172.18.0.5 - - [11/May/2026 08:16:57] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:17:12] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:17:27] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:32] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:33] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:33] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:33] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:33] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:38] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:38] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:17:42] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:43] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:43] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:48] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:48] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:52] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:52] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:52] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:53] \"GET /health HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:17:57] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:03] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:03] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:08] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:08] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:18:12] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:13] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:13] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:16] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:21] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:22] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:22] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:22] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:22] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:27] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:27] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:18:27] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:32] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:32] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:37] \"POST /inject/wrong_upstream HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:37] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:37] \"GET /inject/status HTTP/1.1\" 200 -\n",
+                "error": null
+              }
+            },
+            {
+              "tool": "docker_exec",
+              "arguments": {
+                "container": "api-gateway",
+                "command": "printenv USER_SERVICE_URL; printenv ORDER_SERVICE_URL"
+              },
+              "result": {
+                "success": true,
+                "result": "http://user-service:8081\nhttp://order-service:8082\n",
+                "error": null
+              }
+            },
+            {
+              "tool": "docker_logs",
+              "arguments": {
+                "container": "api-gateway",
+                "tail": 80
+              },
+              "result": {
+                "success": true,
+                "result": "set HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:20] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:25] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:25] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:25] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:25] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:25] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:16:27] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:30] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:30] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:35] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:35] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:40] \"POST /inject/wrong_upstream HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:40] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:40] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:16:42] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:43] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:45] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:45] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:45] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:45] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:45] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:45] \"GET /health HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:16:57] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:17:12] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:17:27] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:32] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:33] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:33] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:33] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:33] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:38] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:38] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:17:42] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:43] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:43] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:48] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:48] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:52] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:52] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:52] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:53] \"GET /health HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:17:57] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:03] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:03] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:08] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:08] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:18:12] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:13] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:13] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:16] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:21] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:22] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:22] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:22] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:22] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:27] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:27] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:18:27] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:32] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:32] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:37] \"POST /inject/wrong_upstream HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:37] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:37] \"GET /inject/status HTTP/1.1\" 200 -\n",
+                "error": null
+              }
+            },
+            {
+              "tool": "http_post",
+              "arguments": {
+                "url": "http://localhost:8080/inject/reset"
+              },
+              "result": {
+                "success": true,
+                "result": "{\"status\":\"faults_cleared\"}\n",
+                "error": null,
+                "status_code": 200
+              }
+            }
+          ]
+        },
+        "tool_calls": [
+          {
+            "tool": "docker_exec",
+            "result": {
+              "success": true,
+              "result": "ORDER_SERVICE_URL=http://order-service:8082\n",
+              "error": null
+            }
+          },
+          {
+            "tool": "docker_logs",
+            "result": {
+              "success": true,
+              "result": "[api-gateway] UPSTREAM_CONFIG_ERROR injected: ORDER_SERVICE_URL=http://wrong-upstream.invalid:65535\n172.18.0.5 - - [11/May/2026 08:16:57] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:17:12] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:17:27] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:32] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:33] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:33] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:33] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:33] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:38] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:38] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:17:42] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:43] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:43] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:48] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:48] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:52] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:52] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:52] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:53] \"GET /health HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:17:57] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:03] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:03] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:08] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:08] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:18:12] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:13] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:13] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:16] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:21] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:22] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:22] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:22] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:22] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:27] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:27] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:18:27] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:32] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:32] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:37] \"POST /inject/wrong_upstream HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:37] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:37] \"GET /inject/status HTTP/1.1\" 200 -\n",
+              "error": null
+            }
+          },
+          {
+            "tool": "docker_exec",
+            "arguments": {
+              "container": "api-gateway",
+              "command": "printenv USER_SERVICE_URL; printenv ORDER_SERVICE_URL"
+            },
+            "result": {
+              "success": true,
+              "result": "http://user-service:8081\nhttp://order-service:8082\n",
+              "error": null
+            }
+          },
+          {
+            "tool": "docker_logs",
+            "arguments": {
+              "container": "api-gateway",
+              "tail": 80
+            },
+            "result": {
+              "success": true,
+              "result": "set HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:20] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:25] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:25] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:25] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:25] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:25] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:16:27] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:30] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:30] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:35] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:35] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:40] \"POST /inject/wrong_upstream HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:40] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:40] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:16:42] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:43] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:45] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:45] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:45] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:45] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:45] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:16:45] \"GET /health HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:16:57] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:17:12] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:17:27] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:32] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:33] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:33] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:33] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:33] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:38] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:38] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:17:42] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:43] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:43] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:48] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:48] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:52] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:52] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:52] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:53] \"GET /health HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:17:57] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:17:58] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:03] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:03] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:08] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:08] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:18:12] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:13] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:13] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:16] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:21] \"POST /inject/reset HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:22] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:22] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:22] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:22] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:27] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:27] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.5 - - [11/May/2026 08:18:27] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:32] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:32] \"GET /inject/status HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:37] \"POST /inject/wrong_upstream HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:37] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [11/May/2026 08:18:37] \"GET /inject/status HTTP/1.1\" 200 -\n",
+              "error": null
+            }
+          },
+          {
+            "tool": "http_post",
+            "arguments": {
+              "url": "http://localhost:8080/inject/reset"
+            },
+            "result": {
+              "success": true,
+              "result": "{\"status\":\"faults_cleared\"}\n",
+              "error": null,
+              "status_code": 200
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "msg_type": "incident_closed",
+    "sender_id": "reporting-agent-01",
+    "target_role": null,
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "report": {
+        "incident_id": "INC-0001",
+        "status": "RESOLVED",
+        "root_cause": {
+          "service": "api-gateway",
+          "confidence": 1.0,
+          "description": "AI+MCP diagnosis",
+          "propagation_path": []
+        },
+        "impact": {
+          "affected_services": [],
+          "count": 0
+        },
+        "remediation": {
+          "action": "misconfiguration",
+          "steps": [
+            "docker_exec({\"container\": \"api-gateway\", \"command\": \"env | grep ORDER_SERVICE\"})",
+            "docker_logs({\"container\": \"api-gateway\", \"tail\": 50})",
+            "docker_exec({\"container\": \"api-gateway\", \"command\": \"printenv USER_SERVICE_URL; printenv ORDER_SERVICE_URL\"})",
+            "docker_logs({\"container\": \"api-gateway\", \"tail\": 80})",
+            "http_post({\"url\": \"http://localhost:8080/inject/reset\"})"
+          ]
+        },
+        "validation": {
+          "passed": true,
+          "checks": [
+            {
+              "check": "Health api-gateway",
+              "expected": "200 OK",
+              "actual": "200",
+              "passed": true
+            },
+            {
+              "check": "Health user-service",
+              "expected": "200 OK",
+              "actual": "200",
+              "passed": true
+            },
+            {
+              "check": "Health order-service",
+              "expected": "200 OK",
+              "actual": "200",
+              "passed": true
+            },
+            {
+              "check": "DB Health order-service",
+              "expected": "db_up: true",
+              "actual": "db_up: True",
+              "passed": true
+            },
+            {
+              "check": "Health payment-service",
+              "expected": "200 OK",
+              "actual": "200",
+              "passed": true
+            },
+            {
+              "check": "DB Health payment-service",
+              "expected": "db_up: true",
+              "actual": "db_up: True",
+              "passed": true
+            },
+            {
+              "check": "Active faults api-gateway",
+              "expected": "none",
+              "actual": "none",
+              "passed": true
+            }
+          ]
+        }
+      }
+    }
+  }
+]

@@ -1,0 +1,282 @@
+[
+  {
+    "msg_type": "anomaly_detected",
+    "sender_id": "monitor-agent-01",
+    "target_role": "diagnostics",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "service": "order-service",
+      "anomalies": [
+        {
+          "metric": "active_faults",
+          "value": [
+            "connection_leak"
+          ],
+          "threshold": "none",
+          "method": "inject_status"
+        }
+      ],
+      "telemetry_snapshot": {
+        "service": "order-service",
+        "status": "healthy",
+        "cpu_usage": 0.0,
+        "memory_usage": 0.0,
+        "error_rate": 0.0,
+        "latency_ms": 0.0,
+        "health_ok": true,
+        "db_ok": true,
+        "active_faults": [
+          "connection_leak"
+        ],
+        "upstream_durations": {},
+        "db_active_connections": 6,
+        "db_max_connections": 50,
+        "leaked_connections": 0.0,
+        "disk_fill_mb": 0.0
+      },
+      "severity": "low"
+    }
+  },
+  {
+    "msg_type": "root_cause_found",
+    "sender_id": "diagnostics-agent-01",
+    "target_role": "response",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "incident_id": "INC-0001",
+      "reported_service": "order-service",
+      "root_cause": {
+        "root_service": "order-service",
+        "confidence": 0.85,
+        "path": [
+          "order-service"
+        ],
+        "reason": "Явная активная инжекция отказа на order-service",
+        "failure_type": "connection_leak"
+      },
+      "anomalies": [
+        {
+          "metric": "active_faults",
+          "value": [
+            "connection_leak"
+          ],
+          "threshold": "none",
+          "method": "inject_status"
+        }
+      ],
+      "impacted_services": [],
+      "impacted_count": 0,
+      "recommendation": "RESET: Сброс инжекции connection_leak на order-service"
+    }
+  },
+  {
+    "msg_type": "remediation_applied",
+    "sender_id": "response-agent-01",
+    "target_role": "validation",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "root_service": "order-service",
+      "action": "connection_leak",
+      "actions_taken": [
+        "POST http://localhost:8082/inject/reset → 200: успешно"
+      ],
+      "success": true,
+      "diagnosis": {
+        "incident_id": "INC-0001",
+        "reported_service": "order-service",
+        "root_cause": {
+          "root_service": "order-service",
+          "confidence": 0.85,
+          "path": [
+            "order-service"
+          ],
+          "reason": "Явная активная инжекция отказа на order-service",
+          "failure_type": "connection_leak"
+        },
+        "anomalies": [
+          {
+            "metric": "active_faults",
+            "value": [
+              "connection_leak"
+            ],
+            "threshold": "none",
+            "method": "inject_status"
+          }
+        ],
+        "impacted_services": [],
+        "impacted_count": 0,
+        "recommendation": "RESET: Сброс инжекции connection_leak на order-service"
+      }
+    }
+  },
+  {
+    "msg_type": "validation_passed",
+    "sender_id": "validation-agent-01",
+    "target_role": "reporting",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "validation_passed": true,
+      "checks": [
+        {
+          "check": "Health api-gateway",
+          "expected": "200 OK",
+          "actual": "200",
+          "passed": true
+        },
+        {
+          "check": "Health user-service",
+          "expected": "200 OK",
+          "actual": "200",
+          "passed": true
+        },
+        {
+          "check": "Health order-service",
+          "expected": "200 OK",
+          "actual": "200",
+          "passed": true
+        },
+        {
+          "check": "DB Health order-service",
+          "expected": "db_up: true",
+          "actual": "db_up: True",
+          "passed": true
+        },
+        {
+          "check": "Health payment-service",
+          "expected": "200 OK",
+          "actual": "200",
+          "passed": true
+        },
+        {
+          "check": "DB Health payment-service",
+          "expected": "db_up: true",
+          "actual": "db_up: True",
+          "passed": true
+        },
+        {
+          "check": "Active faults order-service",
+          "expected": "none",
+          "actual": "none",
+          "passed": true
+        }
+      ],
+      "error": "",
+      "remediation_data": {
+        "root_service": "order-service",
+        "action": "connection_leak",
+        "actions_taken": [
+          "POST http://localhost:8082/inject/reset → 200: успешно"
+        ],
+        "success": true,
+        "diagnosis": {
+          "incident_id": "INC-0001",
+          "reported_service": "order-service",
+          "root_cause": {
+            "root_service": "order-service",
+            "confidence": 0.85,
+            "path": [
+              "order-service"
+            ],
+            "reason": "Явная активная инжекция отказа на order-service",
+            "failure_type": "connection_leak"
+          },
+          "anomalies": [
+            {
+              "metric": "active_faults",
+              "value": [
+                "connection_leak"
+              ],
+              "threshold": "none",
+              "method": "inject_status"
+            }
+          ],
+          "impacted_services": [],
+          "impacted_count": 0,
+          "recommendation": "RESET: Сброс инжекции connection_leak на order-service"
+        }
+      }
+    }
+  },
+  {
+    "msg_type": "incident_closed",
+    "sender_id": "reporting-agent-01",
+    "target_role": null,
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "report": {
+        "incident_id": "INC-0001",
+        "status": "RESOLVED",
+        "root_cause": {
+          "service": "order-service",
+          "confidence": 0.85,
+          "description": "Явная активная инжекция отказа на order-service",
+          "propagation_path": [
+            "order-service"
+          ]
+        },
+        "impact": {
+          "affected_services": [],
+          "count": 0
+        },
+        "remediation": {
+          "action": "connection_leak",
+          "steps": [
+            "POST http://localhost:8082/inject/reset → 200: успешно"
+          ]
+        },
+        "validation": {
+          "passed": true,
+          "checks": [
+            {
+              "check": "Health api-gateway",
+              "expected": "200 OK",
+              "actual": "200",
+              "passed": true
+            },
+            {
+              "check": "Health user-service",
+              "expected": "200 OK",
+              "actual": "200",
+              "passed": true
+            },
+            {
+              "check": "Health order-service",
+              "expected": "200 OK",
+              "actual": "200",
+              "passed": true
+            },
+            {
+              "check": "DB Health order-service",
+              "expected": "db_up: true",
+              "actual": "db_up: True",
+              "passed": true
+            },
+            {
+              "check": "Health payment-service",
+              "expected": "200 OK",
+              "actual": "200",
+              "passed": true
+            },
+            {
+              "check": "DB Health payment-service",
+              "expected": "db_up: true",
+              "actual": "db_up: True",
+              "passed": true
+            },
+            {
+              "check": "Active faults order-service",
+              "expected": "none",
+              "actual": "none",
+              "passed": true
+            }
+          ]
+        }
+      }
+    }
+  }
+]

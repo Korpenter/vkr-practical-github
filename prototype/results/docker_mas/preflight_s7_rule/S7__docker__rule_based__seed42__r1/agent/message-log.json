@@ -1,0 +1,278 @@
+[
+  {
+    "msg_type": "anomaly_detected",
+    "sender_id": "monitor-agent-01",
+    "target_role": "diagnostics",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "service": "api-gateway",
+      "anomalies": [
+        {
+          "metric": "active_faults",
+          "value": [
+            "cpu_spike"
+          ],
+          "threshold": "none",
+          "method": "inject_status"
+        }
+      ],
+      "telemetry_snapshot": {
+        "service": "api-gateway",
+        "status": "healthy",
+        "cpu_usage": 0.0,
+        "memory_usage": 0.0,
+        "error_rate": 0.0,
+        "latency_ms": 0.0,
+        "health_ok": true,
+        "db_ok": null,
+        "active_faults": [
+          "cpu_spike"
+        ],
+        "upstream_durations": {}
+      },
+      "severity": "low"
+    }
+  },
+  {
+    "msg_type": "root_cause_found",
+    "sender_id": "diagnostics-agent-01",
+    "target_role": "response",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "incident_id": "INC-0001",
+      "reported_service": "api-gateway",
+      "root_cause": {
+        "root_service": "api-gateway",
+        "confidence": 0.85,
+        "path": [
+          "api-gateway"
+        ],
+        "reason": "Явная активная инжекция отказа на api-gateway",
+        "failure_type": "cpu_spike"
+      },
+      "anomalies": [
+        {
+          "metric": "active_faults",
+          "value": [
+            "cpu_spike"
+          ],
+          "threshold": "none",
+          "method": "inject_status"
+        }
+      ],
+      "impacted_services": [],
+      "impacted_count": 0,
+      "recommendation": "RESET: Сброс инжекции cpu_spike на api-gateway"
+    }
+  },
+  {
+    "msg_type": "remediation_applied",
+    "sender_id": "response-agent-01",
+    "target_role": "validation",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "root_service": "api-gateway",
+      "action": "cpu_spike",
+      "actions_taken": [
+        "POST http://localhost:8080/inject/reset → 200: успешно"
+      ],
+      "success": true,
+      "diagnosis": {
+        "incident_id": "INC-0001",
+        "reported_service": "api-gateway",
+        "root_cause": {
+          "root_service": "api-gateway",
+          "confidence": 0.85,
+          "path": [
+            "api-gateway"
+          ],
+          "reason": "Явная активная инжекция отказа на api-gateway",
+          "failure_type": "cpu_spike"
+        },
+        "anomalies": [
+          {
+            "metric": "active_faults",
+            "value": [
+              "cpu_spike"
+            ],
+            "threshold": "none",
+            "method": "inject_status"
+          }
+        ],
+        "impacted_services": [],
+        "impacted_count": 0,
+        "recommendation": "RESET: Сброс инжекции cpu_spike на api-gateway"
+      }
+    }
+  },
+  {
+    "msg_type": "validation_passed",
+    "sender_id": "validation-agent-01",
+    "target_role": "reporting",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "validation_passed": true,
+      "checks": [
+        {
+          "check": "Health api-gateway",
+          "expected": "200 OK",
+          "actual": "200",
+          "passed": true
+        },
+        {
+          "check": "Health user-service",
+          "expected": "200 OK",
+          "actual": "200",
+          "passed": true
+        },
+        {
+          "check": "Health order-service",
+          "expected": "200 OK",
+          "actual": "200",
+          "passed": true
+        },
+        {
+          "check": "DB Health order-service",
+          "expected": "db_up: true",
+          "actual": "db_up: True",
+          "passed": true
+        },
+        {
+          "check": "Health payment-service",
+          "expected": "200 OK",
+          "actual": "200",
+          "passed": true
+        },
+        {
+          "check": "DB Health payment-service",
+          "expected": "db_up: true",
+          "actual": "db_up: True",
+          "passed": true
+        },
+        {
+          "check": "Active faults api-gateway",
+          "expected": "none",
+          "actual": "none",
+          "passed": true
+        }
+      ],
+      "error": "",
+      "remediation_data": {
+        "root_service": "api-gateway",
+        "action": "cpu_spike",
+        "actions_taken": [
+          "POST http://localhost:8080/inject/reset → 200: успешно"
+        ],
+        "success": true,
+        "diagnosis": {
+          "incident_id": "INC-0001",
+          "reported_service": "api-gateway",
+          "root_cause": {
+            "root_service": "api-gateway",
+            "confidence": 0.85,
+            "path": [
+              "api-gateway"
+            ],
+            "reason": "Явная активная инжекция отказа на api-gateway",
+            "failure_type": "cpu_spike"
+          },
+          "anomalies": [
+            {
+              "metric": "active_faults",
+              "value": [
+                "cpu_spike"
+              ],
+              "threshold": "none",
+              "method": "inject_status"
+            }
+          ],
+          "impacted_services": [],
+          "impacted_count": 0,
+          "recommendation": "RESET: Сброс инжекции cpu_spike на api-gateway"
+        }
+      }
+    }
+  },
+  {
+    "msg_type": "incident_closed",
+    "sender_id": "reporting-agent-01",
+    "target_role": null,
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "report": {
+        "incident_id": "INC-0001",
+        "status": "RESOLVED",
+        "root_cause": {
+          "service": "api-gateway",
+          "confidence": 0.85,
+          "description": "Явная активная инжекция отказа на api-gateway",
+          "propagation_path": [
+            "api-gateway"
+          ]
+        },
+        "impact": {
+          "affected_services": [],
+          "count": 0
+        },
+        "remediation": {
+          "action": "cpu_spike",
+          "steps": [
+            "POST http://localhost:8080/inject/reset → 200: успешно"
+          ]
+        },
+        "validation": {
+          "passed": true,
+          "checks": [
+            {
+              "check": "Health api-gateway",
+              "expected": "200 OK",
+              "actual": "200",
+              "passed": true
+            },
+            {
+              "check": "Health user-service",
+              "expected": "200 OK",
+              "actual": "200",
+              "passed": true
+            },
+            {
+              "check": "Health order-service",
+              "expected": "200 OK",
+              "actual": "200",
+              "passed": true
+            },
+            {
+              "check": "DB Health order-service",
+              "expected": "db_up: true",
+              "actual": "db_up: True",
+              "passed": true
+            },
+            {
+              "check": "Health payment-service",
+              "expected": "200 OK",
+              "actual": "200",
+              "passed": true
+            },
+            {
+              "check": "DB Health payment-service",
+              "expected": "db_up: true",
+              "actual": "db_up: True",
+              "passed": true
+            },
+            {
+              "check": "Active faults api-gateway",
+              "expected": "none",
+              "actual": "none",
+              "passed": true
+            }
+          ]
+        }
+      }
+    }
+  }
+]

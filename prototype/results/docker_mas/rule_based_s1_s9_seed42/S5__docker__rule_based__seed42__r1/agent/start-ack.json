@@ -1,0 +1,5 @@
+{
+  "run_id": "S5__docker__rule_based__seed42__r1",
+  "adapter_id": "http-rule-based-adapter",
+  "accepted": true
+}

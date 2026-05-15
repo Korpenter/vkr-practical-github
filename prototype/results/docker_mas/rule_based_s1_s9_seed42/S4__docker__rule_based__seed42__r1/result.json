@@ -1,0 +1,66 @@
+{
+  "run_id": "S4__docker__rule_based__seed42__r1",
+  "timestamp_utc": "2026-05-11T02:09:17Z",
+  "scenario_id": "S4",
+  "agent_mode": "rule_based",
+  "seed": 42,
+  "llm_model": null,
+  "mttd_s": 0.12056986900279298,
+  "mttr_s": 0.1360002910005278,
+  "manual_actions": 0,
+  "rca_correct": true,
+  "false_hypotheses": 0,
+  "first_action_correct": true,
+  "rca_completeness": 0.3333333333333333,
+  "recidivism": false,
+  "compute_cost_ms": 47.378,
+  "token_cost": 0,
+  "detected_root_cause": "user-service",
+  "ground_truth": [
+    "user.slow_response",
+    "user-service.slow",
+    "slow_upstream"
+  ],
+  "actions_taken": [
+    "POST http://localhost:8081/inject/reset → 200: успешно"
+  ],
+  "errors": [],
+  "detections": [
+    {
+      "event_id": "det-0001",
+      "incident_id": "INC-0001",
+      "severity": "low",
+      "affected_service": "user-service"
+    }
+  ],
+  "hypotheses": [
+    {
+      "event_id": "hyp-0002",
+      "incident_id": "INC-0001",
+      "root_cause_label": "user-service",
+      "confidence": 0.85
+    }
+  ],
+  "action_requests": [
+    {
+      "request_id": "act-0003",
+      "incident_id": "INC-0001",
+      "action_class": "slow_upstream",
+      "target": "user-service",
+      "success": true,
+      "actions_taken": [
+        "POST http://localhost:8081/inject/reset → 200: успешно"
+      ]
+    }
+  ],
+  "usage_total": {
+    "runtime_ms": 47.37770700012334,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "tool_tokens": 0,
+    "external_calls": 0
+  },
+  "tool_calls": [],
+  "ticks": 1,
+  "final_status": "recovered"
+}

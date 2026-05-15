@@ -1,0 +1,103 @@
+[
+  {
+    "tick": 1,
+    "relative_time_s": 4.645859091993771,
+    "telemetry": [
+      {
+        "service": "api-gateway",
+        "status": "healthy",
+        "cpu_usage": 0.0,
+        "memory_usage": 0.0,
+        "error_rate": 0.0,
+        "latency_ms": 0.0,
+        "health_ok": true,
+        "db_ok": null,
+        "active_faults": [],
+        "upstream_durations": {}
+      },
+      {
+        "service": "user-service",
+        "status": "healthy",
+        "cpu_usage": 0.0,
+        "memory_usage": 0.0,
+        "error_rate": 0.0,
+        "latency_ms": 0.0,
+        "health_ok": true,
+        "db_ok": null,
+        "active_faults": [],
+        "upstream_durations": {}
+      },
+      {
+        "service": "order-service",
+        "status": "healthy",
+        "cpu_usage": 0.0,
+        "memory_usage": 0.0,
+        "error_rate": 0.0,
+        "latency_ms": 0.0,
+        "health_ok": true,
+        "db_ok": true,
+        "active_faults": [
+          "db_lock"
+        ],
+        "upstream_durations": {},
+        "db_active_connections": 8,
+        "db_max_connections": 50,
+        "leaked_connections": 0.0,
+        "disk_fill_mb": 0.0
+      },
+      {
+        "service": "payment-service",
+        "status": "healthy",
+        "cpu_usage": 0.0,
+        "memory_usage": 0.0,
+        "error_rate": 0.0,
+        "latency_ms": 0.0,
+        "health_ok": true,
+        "db_ok": true,
+        "active_faults": [],
+        "upstream_durations": {},
+        "db_active_connections": 8,
+        "db_max_connections": 50
+      }
+    ],
+    "step_output": {
+      "detections": [
+        {
+          "event_id": "det-0001",
+          "incident_id": "INC-0001",
+          "severity": "low",
+          "affected_service": "order-service"
+        }
+      ],
+      "hypotheses": [
+        {
+          "event_id": "hyp-0002",
+          "incident_id": "INC-0001",
+          "root_cause_label": "order-service",
+          "confidence": 1.0
+        }
+      ],
+      "action_requests": [
+        {
+          "request_id": "act-0003",
+          "incident_id": "INC-0001",
+          "action_class": "db_lock",
+          "target": "order-service",
+          "success": true,
+          "actions_taken": [
+            "execute_sql({\"query\": \"SELECT pid, usename, state, query, wait_event_type, wait_event FROM pg_stat_activity WHERE wait_event_type = 'Lock';\"})",
+            "execute_sql({\"query\": \"SELECT pid, application_name, state, wait_event_type, wait_event, left(query, 120) AS query FROM pg_stat_activity WHERE application_name LIKE 'order-service-db-lock%' OR wait_event_type = 'Lock' ORDER BY pid\"})",
+            "execute_sql_write({\"query\": \"SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name = 'order-service-db-lock-blocker'\"})",
+            "http_post({\"url\": \"http://localhost:8082/inject/reset\"})"
+          ]
+        }
+      ],
+      "usage_delta": {
+        "runtime_ms": 4369.561168998189,
+        "input_tokens": 1728,
+        "output_tokens": 847
+      },
+      "adapter_state": "running"
+    }
+  }
+]
