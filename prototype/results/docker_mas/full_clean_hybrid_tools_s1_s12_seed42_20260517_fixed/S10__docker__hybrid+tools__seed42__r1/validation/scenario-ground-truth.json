@@ -1,0 +1,11 @@
+{
+  "scenario_id": "S10",
+  "ground_truth": [
+    "db.lock_contention",
+    "order-service.db_lock",
+    "db_lock"
+  ],
+  "category": "F",
+  "requires_tools": true,
+  "recovery_criterion": "pg_locks разрешены, /health = 200"
+}

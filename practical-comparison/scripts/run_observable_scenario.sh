@@ -88,13 +88,15 @@ wait_stack() {
     wait_http_ok "Grafana" "http://localhost:3000/api/health"
 }
 
-reset_injections() {
-    log "Resetting service-level injections"
-    curl -fsS -X POST "http://localhost:8080/inject/reset" >/dev/null 2>&1 || true
-    curl -fsS -X POST "http://localhost:8081/inject/reset" >/dev/null 2>&1 || true
-    curl -fsS -X POST "http://localhost:8082/inject/reset" >/dev/null 2>&1 || true
-    curl -fsS -X POST "http://localhost:8083/inject/reset" >/dev/null 2>&1 || true
+cleanup_injections() {
+    log "Cleaning testbed injection state before scenario"
     docker compose stop load-generator >/dev/null 2>&1 || true
+    docker exec db-primary psql -U appuser -d appdb -c "TRUNCATE TABLE junk_data;" >/dev/null 2>&1 || true
+    docker restart api-gateway user-service order-service payment-service >/dev/null
+    wait_http_ok "api-gateway after cleanup" "http://localhost:8080/health" 90
+    wait_http_ok "user-service after cleanup" "http://localhost:8081/health" 90
+    wait_http_ok "payment-service after cleanup" "http://localhost:8083/health" 90
+    wait_http_ok "order-service after cleanup" "http://localhost:8082/health" 90
 }
 
 traffic_batch() {
@@ -232,15 +234,15 @@ fix_fault() {
             wait_http_ok "order-service after DB recovery" "http://localhost:8082/health" 90
             ;;
         s2|s3)
-            log "Fixing payment-service injected fault: POST /inject/reset"
-            curl -fsS -X POST "http://localhost:8083/inject/reset" >/dev/null
-            wait_http_ok "payment-service after reset" "http://localhost:8083/health" 90
+            log "Fixing payment-service injected fault: docker restart payment-service"
+            docker restart payment-service >/dev/null
+            wait_http_ok "payment-service after restart" "http://localhost:8083/health" 90
             ;;
         s4)
             log "Fixing slow user-service and stopping load-generator"
             docker compose stop load-generator >/dev/null 2>&1 || true
-            curl -fsS -X POST "http://localhost:8081/inject/reset" >/dev/null
-            wait_http_ok "user-service after reset" "http://localhost:8081/health" 90
+            docker restart user-service >/dev/null
+            wait_http_ok "user-service after restart" "http://localhost:8081/health" 90
             ;;
         s5)
             log "Fixing memory leak: docker restart payment-service"
@@ -248,8 +250,7 @@ fix_fault() {
             wait_http_ok "payment-service after restart" "http://localhost:8083/health" 90
             ;;
         s6)
-            log "Fixing compound fault: reset payment injections and restart payment-service"
-            curl -fsS -X POST "http://localhost:8083/inject/reset" >/dev/null || true
+            log "Fixing compound fault: docker restart payment-service"
             docker restart payment-service >/dev/null
             wait_http_ok "payment-service after compound fix" "http://localhost:8083/health" 90
             ;;
@@ -259,14 +260,15 @@ fix_fault() {
             wait_http_ok "api-gateway after restart" "http://localhost:8080/health" 90
             ;;
         s8)
-            log "Fixing DB disk pressure: truncate junk_data through order-service reset"
-            curl -fsS -X POST "http://localhost:8082/inject/reset" >/dev/null
+            log "Fixing DB disk pressure: truncate junk_data and restart order-service"
+            docker exec db-primary psql -U appuser -d appdb -c "TRUNCATE TABLE junk_data;" >/dev/null
+            docker restart order-service >/dev/null
             wait_http_ok "order-service after disk cleanup" "http://localhost:8082/health" 90
             ;;
         s9)
-            log "Fixing connection leak: reset order-service injections"
-            curl -fsS -X POST "http://localhost:8082/inject/reset" >/dev/null || docker restart order-service >/dev/null
-            wait_http_ok "order-service after leak reset" "http://localhost:8082/health" 90
+            log "Fixing connection leak: docker restart order-service"
+            docker restart order-service >/dev/null
+            wait_http_ok "order-service after leak restart" "http://localhost:8082/health" 90
             ;;
     esac
 }
@@ -302,7 +304,7 @@ main() {
     log "Starting Docker Compose stand"
     docker compose up -d --build
     wait_stack
-    reset_injections
+    cleanup_injections
 
     snapshot "baseline_before_warmup"
     run_traffic "warmup" "$WARMUP_SECONDS"

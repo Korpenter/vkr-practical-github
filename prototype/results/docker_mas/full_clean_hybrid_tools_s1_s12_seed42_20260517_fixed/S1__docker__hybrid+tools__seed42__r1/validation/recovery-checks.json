@@ -1,0 +1,30 @@
+[
+  {
+    "check": "health_api-gateway",
+    "passed": true,
+    "actual": 200
+  },
+  {
+    "check": "health_user-service",
+    "passed": true,
+    "actual": 200
+  },
+  {
+    "check": "health_order-service",
+    "passed": true,
+    "actual": 200
+  },
+  {
+    "check": "health_payment-service",
+    "passed": true,
+    "actual": 200
+  },
+  {
+    "check": "db_up_order-service",
+    "passed": true
+  },
+  {
+    "check": "db_up_payment-service",
+    "passed": true
+  }
+]

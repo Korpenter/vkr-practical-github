@@ -1,0 +1,11 @@
+{
+  "scenario_id": "S2",
+  "ground_truth": [
+    "payment.db_slow",
+    "payment-service.db_slow",
+    "db_slow"
+  ],
+  "category": "A",
+  "requires_tools": false,
+  "recovery_criterion": "latency вернулась в норму, /health = 200"
+}

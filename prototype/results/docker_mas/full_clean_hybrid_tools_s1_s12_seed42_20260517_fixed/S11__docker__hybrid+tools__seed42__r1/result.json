@@ -1,0 +1,94 @@
+{
+  "run_id": "S11__docker__hybrid+tools__seed42__r1",
+  "timestamp_utc": "2026-05-17T17:32:12Z",
+  "scenario_id": "S11",
+  "agent_mode": "hybrid+tools",
+  "seed": 42,
+  "llm_model": "google/gemini-3.1-flash-lite",
+  "mttd_s": 11.077836186999775,
+  "mttr_s": 11.093616361999011,
+  "manual_actions": 0,
+  "rca_correct": true,
+  "false_hypotheses": 0,
+  "first_action_correct": true,
+  "rca_completeness": 0.3333333333333333,
+  "recidivism": false,
+  "compute_cost_ms": 3911.703,
+  "token_cost": 4309,
+  "detected_root_cause": "payment-service",
+  "ground_truth": [
+    "payment.auth_config_error",
+    "payment-service.auth_failure",
+    "auth_config_error"
+  ],
+  "actions_taken": [
+    "MCP docker_logs payment-service → успешно",
+    "MCP docker restart payment-service → успешно"
+  ],
+  "errors": [],
+  "detections": [
+    {
+      "event_id": "det-0001",
+      "incident_id": "INC-0001",
+      "severity": "critical",
+      "affected_service": "payment-service"
+    }
+  ],
+  "hypotheses": [
+    {
+      "event_id": "hyp-0002",
+      "incident_id": "INC-0001",
+      "root_cause_label": "payment-service",
+      "confidence": 1.0
+    }
+  ],
+  "action_requests": [
+    {
+      "request_id": "act-0003",
+      "incident_id": "INC-0001",
+      "action_class": "auth_or_config_error",
+      "target": "payment-service",
+      "success": true,
+      "actions_taken": [
+        "MCP docker_logs payment-service → успешно",
+        "MCP docker restart payment-service → успешно"
+      ]
+    }
+  ],
+  "usage_total": {
+    "runtime_ms": 3911.70314700139,
+    "input_tokens": 3901,
+    "output_tokens": 408,
+    "tool_tokens": 0,
+    "external_calls": 1
+  },
+  "tool_calls": [
+    {
+      "tool": "docker_logs",
+      "arguments": {
+        "container": "payment-service",
+        "tail": 80
+      },
+      "timestamp": 1779039113.6704476,
+      "result": {
+        "success": true,
+        "result": " * Serving Flask app 'app'\n * Debug mode: off\n * Serving Flask app 'app'\n * Debug mode: off\n * Serving Flask app 'app'\n * Debug mode: off\n[payment-service] AUTH_CONFIG_ERROR: token issuer mismatch; payment provider credentials rejected\n[payment-service] AUTH_CONFIG_ERROR: token issuer mismatch; payment provider credentials rejected\n[payment-service] AUTH_CONFIG_ERROR: token issuer mismatch; payment provider credentials rejected\n[payment-service] AUTH_CONFIG_ERROR: token issuer mismatch; payment provider credentials rejected\n[payment-service] AUTH_CONFIG_ERROR: token issuer mismatch; payment provider credentials rejected\n\u001b[31m\u001b[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.\u001b[0m\n * Running on all addresses (0.0.0.0)\n * Running on http://127.0.0.1:8083\n * Running on http://172.18.0.11:8083\n\u001b[33mPress CTRL+C to quit\u001b[0m\n172.18.0.4 - - [17/May/2026 17:29:55] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:29:55] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:29:55] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:29:56] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:29:56] \"GET /health/db HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:29:56] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:30:07] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:30:07] \"GET /health/db HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:30:07] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:30:10] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:30:18] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:30:18] \"GET /health/db HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:30:18] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:30:25] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:30:29] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:30:29] \"GET /health/db HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:30:29] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:30:37] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:30:37] \"GET /health/db HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:30:37] \"GET /health HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:30:40] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:30:42] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:30:47] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:30:48] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:30:48] \"GET /health/db HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:30:48] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:30:52] \"GET /health HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:30:55] \"GET /metrics HTTP/1.1\" 200 -\n\u001b[31m\u001b[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.\u001b[0m\n * Running on all addresses (0.0.0.0)\n * Running on http://127.0.0.1:8083\n * Running on http://172.18.0.11:8083\n\u001b[33mPress CTRL+C to quit\u001b[0m\n172.18.0.1 - - [17/May/2026 17:31:01] \"GET /health HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:31:10] \"GET /metrics HTTP/1.1\" 200 -\n\u001b[31m\u001b[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.\u001b[0m\n * Running on all addresses (0.0.0.0)\n * Running on http://127.0.0.1:8083\n * Running on http://172.18.0.11:8083\n\u001b[33mPress CTRL+C to quit\u001b[0m\n172.18.0.1 - - [17/May/2026 17:31:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:17] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:17] \"GET /health/db HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:17] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:31:25] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:27] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:27] \"GET /health/db HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:27] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:37] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:37] \"GET /health/db HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:37] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:31:40] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:48] \"\u001b[35m\u001b[1mPOST /pay HTTP/1.1\u001b[0m\" 500 -\n172.18.0.1 - - [17/May/2026 17:31:48] \"\u001b[35m\u001b[1mPOST /pay HTTP/1.1\u001b[0m\" 500 -\n172.18.0.1 - - [17/May/2026 17:31:48] \"\u001b[35m\u001b[1mPOST /pay HTTP/1.1\u001b[0m\" 500 -\n172.18.0.1 - - [17/May/2026 17:31:48] \"\u001b[35m\u001b[1mPOST /pay HTTP/1.1\u001b[0m\" 500 -\n172.18.0.1 - - [17/May/2026 17:31:48] \"\u001b[35m\u001b[1mPOST /pay HTTP/1.1\u001b[0m\" 500 -\n172.18.0.1 - - [17/May/2026 17:31:49] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:49] \"GET /health/db HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:49] \"GET /metrics HTTP/1.1\" 200 -\n",
+        "error": null
+      }
+    },
+    {
+      "tool": "docker_restart",
+      "arguments": {
+        "container": "payment-service"
+      },
+      "timestamp": 1779039113.7007504,
+      "result": {
+        "success": true,
+        "result": "payment-service",
+        "error": null
+      }
+    }
+  ],
+  "ticks": 1,
+  "final_status": "recovered"
+}

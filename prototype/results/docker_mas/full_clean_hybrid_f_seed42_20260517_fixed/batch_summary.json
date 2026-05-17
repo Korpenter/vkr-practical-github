@@ -1,0 +1,212 @@
+{
+  "agent_mode": "hybrid",
+  "total_runs": 3,
+  "recovered": 0,
+  "timeout": 0,
+  "errors": 0,
+  "rca_correct": 3,
+  "rca_accuracy": 1.0,
+  "avg_mttd_s": 19.797466756001086,
+  "avg_mttr_s": 0.0,
+  "total_tokens": 0,
+  "runs": [
+    {
+      "run_id": "S10__docker__hybrid__seed42__r1",
+      "timestamp_utc": "2026-05-17T17:38:47Z",
+      "scenario_id": "S10",
+      "agent_mode": "hybrid",
+      "seed": 42,
+      "llm_model": "google/gemini-3.1-flash-lite",
+      "mttd_s": 5.254908241000521,
+      "mttr_s": null,
+      "manual_actions": 0,
+      "rca_correct": true,
+      "false_hypotheses": 0,
+      "first_action_correct": true,
+      "rca_completeness": 0.3333333333333333,
+      "recidivism": false,
+      "compute_cost_ms": 1.084,
+      "token_cost": 0,
+      "detected_root_cause": "order-service",
+      "ground_truth": [
+        "db.lock_contention",
+        "order-service.db_lock",
+        "db_lock"
+      ],
+      "actions_taken": [
+        "Требуется MCP-ремедиация: MCP-план: execute_sql, execute_sql_write, docker_restart order-service"
+      ],
+      "errors": [],
+      "detections": [
+        {
+          "event_id": "det-0001",
+          "incident_id": "INC-0001",
+          "severity": "low",
+          "affected_service": "order-service"
+        }
+      ],
+      "hypotheses": [
+        {
+          "event_id": "hyp-0002",
+          "incident_id": "INC-0001",
+          "root_cause_label": "order-service",
+          "confidence": 0.9
+        }
+      ],
+      "action_requests": [
+        {
+          "request_id": "act-0003",
+          "incident_id": "INC-0001",
+          "action_class": "db_lock_contention",
+          "target": "order-service",
+          "success": false,
+          "actions_taken": [
+            "Требуется MCP-ремедиация: MCP-план: execute_sql, execute_sql_write, docker_restart order-service"
+          ]
+        }
+      ],
+      "usage_total": {
+        "runtime_ms": 1.0837129993888084,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "tool_tokens": 0,
+        "external_calls": 0
+      },
+      "tool_calls": [],
+      "ticks": 1,
+      "final_status": "tool_required_unresolved"
+    },
+    {
+      "run_id": "S11__docker__hybrid__seed42__r1",
+      "timestamp_utc": "2026-05-17T17:38:47Z",
+      "scenario_id": "S11",
+      "agent_mode": "hybrid",
+      "seed": 42,
+      "llm_model": "google/gemini-3.1-flash-lite",
+      "mttd_s": 7.064767379000841,
+      "mttr_s": null,
+      "manual_actions": 0,
+      "rca_correct": true,
+      "false_hypotheses": 0,
+      "first_action_correct": true,
+      "rca_completeness": 0.3333333333333333,
+      "recidivism": false,
+      "compute_cost_ms": 0.361,
+      "token_cost": 0,
+      "detected_root_cause": "payment-service",
+      "ground_truth": [
+        "payment.auth_config_error",
+        "payment-service.auth_failure",
+        "auth_config_error"
+      ],
+      "actions_taken": [
+        "Требуется MCP-ремедиация: MCP-план: docker_logs, docker_restart payment-service"
+      ],
+      "errors": [],
+      "detections": [
+        {
+          "event_id": "det-0001",
+          "incident_id": "INC-0001",
+          "severity": "critical",
+          "affected_service": "payment-service"
+        }
+      ],
+      "hypotheses": [
+        {
+          "event_id": "hyp-0002",
+          "incident_id": "INC-0001",
+          "root_cause_label": "payment-service",
+          "confidence": 0.9
+        }
+      ],
+      "action_requests": [
+        {
+          "request_id": "act-0003",
+          "incident_id": "INC-0001",
+          "action_class": "auth_or_config_error",
+          "target": "payment-service",
+          "success": false,
+          "actions_taken": [
+            "Требуется MCP-ремедиация: MCP-план: docker_logs, docker_restart payment-service"
+          ]
+        }
+      ],
+      "usage_total": {
+        "runtime_ms": 0.3606999998737592,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "tool_tokens": 0,
+        "external_calls": 0
+      },
+      "tool_calls": [],
+      "ticks": 1,
+      "final_status": "tool_required_unresolved"
+    },
+    {
+      "run_id": "S12__docker__hybrid__seed42__r1",
+      "timestamp_utc": "2026-05-17T17:38:47Z",
+      "scenario_id": "S12",
+      "agent_mode": "hybrid",
+      "seed": 42,
+      "llm_model": "google/gemini-3.1-flash-lite",
+      "mttd_s": 47.072724648001895,
+      "mttr_s": null,
+      "manual_actions": 0,
+      "rca_correct": true,
+      "false_hypotheses": 0,
+      "first_action_correct": true,
+      "rca_completeness": 0.3333333333333333,
+      "recidivism": false,
+      "compute_cost_ms": 0.513,
+      "token_cost": 0,
+      "detected_root_cause": "api-gateway",
+      "ground_truth": [
+        "gateway.misconfiguration",
+        "api-gateway.wrong_upstream",
+        "misconfiguration"
+      ],
+      "actions_taken": [
+        "Требуется MCP-ремедиация: MCP-план: docker_exec, docker_logs, docker_restart api-gateway"
+      ],
+      "errors": [],
+      "detections": [
+        {
+          "event_id": "det-0001",
+          "incident_id": "INC-0001",
+          "severity": "critical",
+          "affected_service": "api-gateway"
+        }
+      ],
+      "hypotheses": [
+        {
+          "event_id": "hyp-0002",
+          "incident_id": "INC-0001",
+          "root_cause_label": "api-gateway",
+          "confidence": 0.9
+        }
+      ],
+      "action_requests": [
+        {
+          "request_id": "act-0003",
+          "incident_id": "INC-0001",
+          "action_class": "upstream_resolution_error",
+          "target": "api-gateway",
+          "success": false,
+          "actions_taken": [
+            "Требуется MCP-ремедиация: MCP-план: docker_exec, docker_logs, docker_restart api-gateway"
+          ]
+        }
+      ],
+      "usage_total": {
+        "runtime_ms": 0.5130550016474444,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "tool_tokens": 0,
+        "external_calls": 0
+      },
+      "tool_calls": [],
+      "ticks": 1,
+      "final_status": "tool_required_unresolved"
+    }
+  ]
+}

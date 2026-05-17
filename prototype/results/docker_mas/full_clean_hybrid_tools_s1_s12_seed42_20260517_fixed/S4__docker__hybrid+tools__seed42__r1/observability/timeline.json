@@ -1,0 +1,142 @@
+[
+  {
+    "phase": "workload",
+    "results": [
+      {
+        "url": "http://localhost:8080/api/users",
+        "status_code": 200,
+        "latency_ms": 5007.2,
+        "error": null
+      },
+      {
+        "url": "http://localhost:8080/api/users",
+        "status_code": 200,
+        "latency_ms": 5004.6,
+        "error": null
+      },
+      {
+        "url": "http://localhost:8080/api/users",
+        "status_code": 200,
+        "latency_ms": 5004.7,
+        "error": null
+      },
+      {
+        "url": "http://localhost:8080/api/users",
+        "status_code": 200,
+        "latency_ms": 5004.5,
+        "error": null
+      },
+      {
+        "url": "http://localhost:8080/api/users",
+        "status_code": 502,
+        "latency_ms": 5004.0,
+        "error": "{\"error\":\"user-service unavailable\"}\n"
+      }
+    ]
+  },
+  {
+    "tick": 1,
+    "relative_time_s": 39.41795030800131,
+    "telemetry": [
+      {
+        "service": "api-gateway",
+        "status": "degraded",
+        "cpu_usage": 0.18,
+        "memory_usage": 0.0,
+        "memory_usage_mb": 0.0,
+        "error_rate": 0.2,
+        "latency_ms": 0.0,
+        "health_ok": true,
+        "db_ok": null,
+        "upstream_durations": {
+          "user-service": 7475.0
+        }
+      },
+      {
+        "service": "user-service",
+        "status": "degraded",
+        "cpu_usage": 0.0,
+        "memory_usage": 0.0,
+        "memory_usage_mb": 0.0,
+        "error_rate": 0.0,
+        "latency_ms": 7475.0,
+        "health_ok": true,
+        "db_ok": null,
+        "upstream_durations": {}
+      },
+      {
+        "service": "order-service",
+        "status": "healthy",
+        "cpu_usage": 0.0,
+        "memory_usage": 0.0,
+        "memory_usage_mb": 0.0,
+        "error_rate": 0.0,
+        "latency_ms": 0.0,
+        "health_ok": true,
+        "db_ok": true,
+        "upstream_durations": {},
+        "db_active_connections": 6,
+        "db_max_connections": 50,
+        "db_latency_ms": 8,
+        "db_lock_waiters": 0
+      },
+      {
+        "service": "payment-service",
+        "status": "healthy",
+        "cpu_usage": 0.0,
+        "memory_usage": 0.15,
+        "memory_usage_mb": 23.38,
+        "error_rate": 0.0,
+        "latency_ms": 0.0,
+        "health_ok": true,
+        "db_ok": true,
+        "upstream_durations": {},
+        "db_active_connections": 6,
+        "db_max_connections": 50,
+        "db_latency_ms": 8
+      }
+    ],
+    "step_output": {
+      "detections": [
+        {
+          "event_id": "det-0001",
+          "incident_id": "INC-0001",
+          "severity": "medium",
+          "affected_service": "api-gateway"
+        },
+        {
+          "event_id": "det-0002",
+          "incident_id": "INC-0002",
+          "severity": "low",
+          "affected_service": "user-service"
+        }
+      ],
+      "hypotheses": [
+        {
+          "event_id": "hyp-0003",
+          "incident_id": "INC-0001",
+          "root_cause_label": "user-service",
+          "confidence": 0.7
+        }
+      ],
+      "action_requests": [
+        {
+          "request_id": "act-0004",
+          "incident_id": "INC-0001",
+          "action_class": "slow_upstream",
+          "target": "user-service",
+          "success": true,
+          "actions_taken": [
+            "docker restart user-service → успешно"
+          ]
+        }
+      ],
+      "usage_delta": {
+        "runtime_ms": 6981.661122998048,
+        "input_tokens": 633,
+        "output_tokens": 340
+      },
+      "adapter_state": "running"
+    }
+  }
+]

@@ -1,0 +1,11 @@
+{
+  "scenario_id": "S11",
+  "ground_truth": [
+    "payment.auth_config_error",
+    "payment-service.auth_failure",
+    "auth_config_error"
+  ],
+  "category": "F",
+  "requires_tools": true,
+  "recovery_criterion": "auth ошибки устранены, /health = 200"
+}

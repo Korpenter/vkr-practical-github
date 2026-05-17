@@ -1,0 +1,134 @@
+[
+  {
+    "phase": "workload",
+    "results": [
+      {
+        "url": "http://localhost:8083/pay",
+        "status_code": 500,
+        "latency_ms": 2.7,
+        "error": "{\"error\":\"authentication provider rejected request\"}\n"
+      },
+      {
+        "url": "http://localhost:8083/pay",
+        "status_code": 500,
+        "latency_ms": 1.8,
+        "error": "{\"error\":\"authentication provider rejected request\"}\n"
+      },
+      {
+        "url": "http://localhost:8083/pay",
+        "status_code": 500,
+        "latency_ms": 1.5,
+        "error": "{\"error\":\"authentication provider rejected request\"}\n"
+      },
+      {
+        "url": "http://localhost:8083/pay",
+        "status_code": 500,
+        "latency_ms": 1.5,
+        "error": "{\"error\":\"authentication provider rejected request\"}\n"
+      },
+      {
+        "url": "http://localhost:8083/pay",
+        "status_code": 500,
+        "latency_ms": 1.5,
+        "error": "{\"error\":\"authentication provider rejected request\"}\n"
+      }
+    ]
+  },
+  {
+    "tick": 1,
+    "relative_time_s": 7.06476653700156,
+    "telemetry": [
+      {
+        "service": "api-gateway",
+        "status": "healthy",
+        "cpu_usage": 0.01,
+        "memory_usage": 0.0,
+        "memory_usage_mb": 0.0,
+        "error_rate": 0.0,
+        "latency_ms": 0.0,
+        "health_ok": true,
+        "db_ok": null,
+        "upstream_durations": {}
+      },
+      {
+        "service": "user-service",
+        "status": "healthy",
+        "cpu_usage": 0.0,
+        "memory_usage": 0.0,
+        "memory_usage_mb": 0.0,
+        "error_rate": 0.0,
+        "latency_ms": 0.0,
+        "health_ok": true,
+        "db_ok": null,
+        "upstream_durations": {}
+      },
+      {
+        "service": "order-service",
+        "status": "healthy",
+        "cpu_usage": 0.0,
+        "memory_usage": 0.0,
+        "memory_usage_mb": 0.0,
+        "error_rate": 0.0,
+        "latency_ms": 0.0,
+        "health_ok": true,
+        "db_ok": true,
+        "upstream_durations": {},
+        "db_active_connections": 6,
+        "db_max_connections": 50,
+        "db_latency_ms": 8,
+        "db_lock_waiters": 0
+      },
+      {
+        "service": "payment-service",
+        "status": "degraded",
+        "cpu_usage": 0.0,
+        "memory_usage": 0.15,
+        "memory_usage_mb": 23.41,
+        "error_rate": 1.0,
+        "latency_ms": 0.0,
+        "health_ok": true,
+        "db_ok": true,
+        "upstream_durations": {},
+        "db_active_connections": 6,
+        "db_max_connections": 50,
+        "db_latency_ms": 7
+      }
+    ],
+    "step_output": {
+      "detections": [
+        {
+          "event_id": "det-0001",
+          "incident_id": "INC-0001",
+          "severity": "critical",
+          "affected_service": "payment-service"
+        }
+      ],
+      "hypotheses": [
+        {
+          "event_id": "hyp-0002",
+          "incident_id": "INC-0001",
+          "root_cause_label": "payment-service",
+          "confidence": 0.9
+        }
+      ],
+      "action_requests": [
+        {
+          "request_id": "act-0003",
+          "incident_id": "INC-0001",
+          "action_class": "auth_or_config_error",
+          "target": "payment-service",
+          "success": false,
+          "actions_taken": [
+            "Требуется MCP-ремедиация: MCP-план: docker_logs, docker_restart payment-service"
+          ]
+        }
+      ],
+      "usage_delta": {
+        "runtime_ms": 0.3606999998737592,
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "adapter_state": "running"
+    }
+  }
+]

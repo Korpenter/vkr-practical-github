@@ -1,0 +1,11 @@
+{
+  "scenario_id": "S7",
+  "ground_truth": [
+    "gateway.cpu_spike",
+    "api-gateway.cpu_spike",
+    "cpu_spike"
+  ],
+  "category": "Ctrl",
+  "requires_tools": false,
+  "recovery_criterion": "cpu_spike_active = 0, /health = 200"
+}

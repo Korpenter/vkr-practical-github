@@ -1,0 +1,141 @@
+[
+  {
+    "msg_type": "anomaly_detected",
+    "sender_id": "monitor-agent-01",
+    "target_role": "diagnostics",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "service": "payment-service",
+      "anomalies": [
+        {
+          "metric": "error_rate",
+          "value": 1.0,
+          "threshold": 0.05,
+          "method": "threshold"
+        }
+      ],
+      "telemetry_snapshot": {
+        "service": "payment-service",
+        "status": "degraded",
+        "cpu_usage": 0.0,
+        "memory_usage": 0.15,
+        "memory_usage_mb": 23.41,
+        "error_rate": 1.0,
+        "latency_ms": 0.0,
+        "health_ok": true,
+        "db_ok": true,
+        "upstream_durations": {},
+        "db_active_connections": 6,
+        "db_max_connections": 50,
+        "db_latency_ms": 7
+      },
+      "severity": "critical"
+    }
+  },
+  {
+    "msg_type": "root_cause_found",
+    "sender_id": "hybrid-tool-required-inference",
+    "target_role": "response",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "root_cause": {
+        "root_service": "payment-service",
+        "confidence": 0.9,
+        "failure_type": "auth_or_config_error",
+        "reason": "Observable tool-required metric pattern"
+      },
+      "recommendation": "TOOLS_REQUIRED",
+      "ai_enhanced": false
+    }
+  },
+  {
+    "msg_type": "remediation_failed",
+    "sender_id": "response-agent-01",
+    "target_role": "validation",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "root_service": "payment-service",
+      "action": "auth_or_config_error",
+      "actions_taken": [
+        "Требуется MCP-ремедиация: MCP-план: docker_logs, docker_restart payment-service"
+      ],
+      "success": false,
+      "diagnosis": {
+        "root_cause": {
+          "root_service": "payment-service",
+          "confidence": 0.9,
+          "failure_type": "auth_or_config_error",
+          "reason": "Observable tool-required metric pattern"
+        },
+        "recommendation": "TOOLS_REQUIRED",
+        "ai_enhanced": false
+      }
+    }
+  },
+  {
+    "msg_type": "validation_failed",
+    "sender_id": "validation-agent-01",
+    "target_role": "response",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "validation_passed": false,
+      "checks": [],
+      "error": "Ремедиация завершилась ошибкой",
+      "remediation_data": {
+        "root_service": "payment-service",
+        "action": "auth_or_config_error",
+        "actions_taken": [
+          "Требуется MCP-ремедиация: MCP-план: docker_logs, docker_restart payment-service"
+        ],
+        "success": false,
+        "diagnosis": {
+          "root_cause": {
+            "root_service": "payment-service",
+            "confidence": 0.9,
+            "failure_type": "auth_or_config_error",
+            "reason": "Observable tool-required metric pattern"
+          },
+          "recommendation": "TOOLS_REQUIRED",
+          "ai_enhanced": false
+        }
+      }
+    }
+  },
+  {
+    "msg_type": "escalation",
+    "sender_id": "response-agent-01",
+    "target_role": "reporting",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "reason": "Автоматическая ремедиация не дала результата",
+      "original_data": {
+        "validation_passed": false,
+        "checks": [],
+        "error": "Ремедиация завершилась ошибкой",
+        "remediation_data": {
+          "root_service": "payment-service",
+          "action": "auth_or_config_error",
+          "actions_taken": [
+            "Требуется MCP-ремедиация: MCP-план: docker_logs, docker_restart payment-service"
+          ],
+          "success": false,
+          "diagnosis": {
+            "root_cause": {
+              "root_service": "payment-service",
+              "confidence": 0.9,
+              "failure_type": "auth_or_config_error",
+              "reason": "Observable tool-required metric pattern"
+            },
+            "recommendation": "TOOLS_REQUIRED",
+            "ai_enhanced": false
+          }
+        }
+      }
+    }
+  }
+]

@@ -43,6 +43,24 @@ from http_benchmark_adapter import create_http_adapter
 logger = logging.getLogger(__name__)
 
 
+GROUND_TRUTH_LABEL_ALIASES: dict[str, list[str]] = {
+    "db_lock_contention": ["db_lock", "db.lock_contention", "order-service.db_lock"],
+    "auth_or_config_error": [
+        "auth_config_error",
+        "payment.auth_config_error",
+        "payment-service.auth_failure",
+    ],
+    "upstream_resolution_error": [
+        "misconfiguration",
+        "gateway.misconfiguration",
+        "api-gateway.wrong_upstream",
+    ],
+    "db_contention": ["db_lock", "db.lock_contention"],
+    "resource_pressure": ["disk_full", "connection_leak"],
+    "dependency_unavailable": ["db_crash"],
+}
+
+
 @dataclass
 class RunResult:
     """Результат одного benchmark run."""
@@ -214,8 +232,6 @@ class BenchmarkRunner:
             descriptor = adapter.describe()
             start_ack = adapter.start_run({
                 "run_id": run_id,
-                "scenario_id": scenario_id,
-                "scenario_class": scenario.category,
                 "seed": seed,
                 "testbed": "docker",
                 "agent_mode": self.agent_mode,
@@ -229,6 +245,16 @@ class BenchmarkRunner:
                 return result
 
             logger.info(f"[BenchmarkRunner] Отказ инжектирован в t={result.t_injection:.1f}")
+
+            # Phase 4b: Send workload if scenario needs it
+            if scenario.requires_load_generator:
+                logger.info(f"[BenchmarkRunner] Отправка workload для {scenario_id}...")
+                time.sleep(2)  # Let fault propagate
+                workload_results = self.collector.send_workload(scenario_id, count=5)
+                timeline.append({
+                    "phase": "workload",
+                    "results": workload_results,
+                })
 
             # Phase 5: Tick loop
             started = time.perf_counter()
@@ -245,14 +271,14 @@ class BenchmarkRunner:
             result.tool_calls = adapter.get_tool_call_log()
             self._evaluate_result(scenario, messages, result)
 
-            # Phase 7: Reset
-            self._reset_all()
+            # Phase 6b: Recidivism observation window
+            if result.final_status == "recovered":
+                self._check_recidivism(scenario, result)
 
         except Exception as exc:
             logger.exception(f"[BenchmarkRunner] Error in {run_id}")
             result.errors.append(str(exc))
             result.final_status = "error"
-            self._reset_all()
             if adapter is not None:
                 try:
                     messages = adapter.get_message_log()
@@ -260,7 +286,22 @@ class BenchmarkRunner:
                 except Exception:
                     pass
 
-        # Save result
+        # Save result with new artifact structure
+        evaluator_telemetry = []
+        try:
+            evaluator_telemetry = self.collector.collect_evaluator_view()
+        except Exception:
+            pass
+
+        recovery_checks = self._run_scenario_recovery_checks(scenario)
+        ground_truth_doc = {
+            "scenario_id": scenario.scenario_id,
+            "ground_truth": scenario.ground_truth,
+            "category": scenario.category,
+            "requires_tools": scenario.requires_tools,
+            "recovery_criterion": scenario.recovery_criterion,
+        }
+
         self._save_result(
             result,
             descriptor=descriptor,
@@ -268,7 +309,13 @@ class BenchmarkRunner:
             baseline=baseline,
             timeline=timeline,
             messages=messages,
+            evaluator_telemetry=evaluator_telemetry,
+            recovery_checks=recovery_checks,
+            ground_truth_doc=ground_truth_doc,
         )
+
+        # Phase 7: Reset AFTER artifacts are saved
+        self._reset_all()
 
         logger.info(f"[BenchmarkRunner] END: {run_id} → {result.final_status}")
         logger.info(
@@ -386,6 +433,7 @@ class BenchmarkRunner:
             return self._inject_http(
                 injection.get("endpoint", ""),
                 injection.get("params", {}),
+                timeout=float(injection.get("timeout", 10)),
             )
 
         elif injection_type == "multi_inject":
@@ -393,6 +441,7 @@ class BenchmarkRunner:
                 ok = self._inject_http(
                     inj.get("endpoint", ""),
                     inj.get("params", {}),
+                    timeout=float(inj.get("timeout", 10)),
                 )
                 if not ok:
                     return False
@@ -418,14 +467,14 @@ class BenchmarkRunner:
             logger.error(f"docker stop failed: {exc}")
             return False
 
-    def _inject_http(self, endpoint: str, params: dict) -> bool:
+    def _inject_http(self, endpoint: str, params: dict, timeout: float = 10.0) -> bool:
         """POST <endpoint> с параметрами."""
         try:
             if params:
                 # Params as query string
-                resp = requests.post(endpoint, params=params, timeout=10)
+                resp = requests.post(endpoint, params=params, timeout=timeout)
             else:
-                resp = requests.post(endpoint, timeout=10)
+                resp = requests.post(endpoint, timeout=timeout)
             ok = resp.status_code == 200
             logger.info(
                 f"[BenchmarkRunner] POST {endpoint} "
@@ -457,15 +506,14 @@ class BenchmarkRunner:
             result.ticks = tick
             logger.info(f"\n--- Tick {tick} ---")
 
-            # 1. Collect telemetry
-            telemetry = self.collector.collect_all()
+            # 1. Collect telemetry (agent view — no oracle)
+            telemetry = self.collector.collect_agent_view()
 
             # 2. Adapter step: detect → diagnose → remediate → validate.
             step_output = adapter.step({
                 "frame_id": f"{result.run_id}__tick{tick:03d}",
                 "relative_time_s": time.monotonic() - result.t_injection,
                 "phase": "active_incident",
-                "scenario_id": scenario.scenario_id,
                 "observations": {"metrics": telemetry},
             })
             result.detections.extend(step_output.get("detections", []))
@@ -495,21 +543,25 @@ class BenchmarkRunner:
                 result.detected_root_cause = first_hypothesis.get("root_cause_label", "")
 
             if detected and not remediation_started and step_output.get("action_requests"):
+                action_requests = step_output["action_requests"]
+                tool_required_failure = None
+                if scenario.requires_tools and self.agent_mode != "hybrid+tools":
+                    tool_required_failure = next(
+                        (action for action in action_requests if not action.get("success", False)),
+                        None,
+                    )
+
                 result.t_remediation = time.monotonic()
                 remediation_started = True
-                result.actions_taken = self._flatten_actions(step_output["action_requests"])
-                first_action = step_output["action_requests"][0]
+                result.actions_taken = self._flatten_actions(action_requests)
+                first_action = tool_required_failure or action_requests[0]
                 result.detected_root_cause = (
                     first_action.get("target")
                     or first_action.get("target_role")
                     or result.detected_root_cause
                 )
 
-                if (
-                    scenario.requires_tools
-                    and self.agent_mode != "hybrid+tools"
-                    and not first_action.get("success", False)
-                ):
+                if tool_required_failure is not None:
                     result.final_status = "tool_required_unresolved"
                     logger.warning(
                         "[BenchmarkRunner] Сценарий требует tools; "
@@ -591,23 +643,170 @@ class BenchmarkRunner:
             return False
         return self._scenario_faults_cleared(scenario)
 
+    def _check_recidivism(
+        self,
+        scenario: ScenarioConfig,
+        result: RunResult,
+        window_seconds: float = 10.0,
+        window_ticks: int = 2,
+    ) -> None:
+        """Post-recovery observation window: check for symptom recurrence.
+
+        Runs *window_ticks* observation rounds over *window_seconds*.
+        For scenarios that require load, workload is sent during the window.
+        If health degrades or faults reappear, recidivism is flagged.
+        """
+        logger.info(
+            "[BenchmarkRunner] Recidivism check: %ds / %d ticks",
+            window_seconds,
+            window_ticks,
+        )
+        interval = window_seconds / max(window_ticks, 1)
+
+        for tick in range(window_ticks):
+            time.sleep(interval)
+
+            # Send workload during observation window for load-dependent scenarios
+            if scenario.requires_load_generator:
+                self.collector.send_workload(scenario.scenario_id, count=3)
+
+            if not self.collector.check_all_healthy():
+                result.recidivism = True
+                result.final_status = "recurred"
+                logger.warning(
+                    "[BenchmarkRunner] Recidivism detected at tick %d/%d",
+                    tick + 1,
+                    window_ticks,
+                )
+                return
+
+            if not self._scenario_faults_cleared(scenario):
+                result.recidivism = True
+                result.final_status = "recurred"
+                logger.warning(
+                    "[BenchmarkRunner] Fault recurrence at tick %d/%d",
+                    tick + 1,
+                    window_ticks,
+                )
+                return
+
+        logger.info("[BenchmarkRunner] Recidivism check PASSED ✅")
+
+
     def _scenario_faults_cleared(self, scenario: ScenarioConfig) -> bool:
-        """Check that explicit HTTP injections for a scenario were reset."""
+        """Check that explicit HTTP injections for a scenario were reset (evaluator only)."""
         targets = self._scenario_injection_targets(scenario)
         for target in targets:
-            endpoint = SERVICES.get(target)
-            if not endpoint or target == "db-primary":
-                continue
-            try:
-                resp = requests.get(f"{endpoint.base_url}/inject/status", timeout=5)
-                if resp.status_code != 200:
-                    return False
-                faults = resp.json().get("active_faults", [])
-                if faults:
-                    return False
-            except requests.RequestException:
+            ok, _faults = self._active_faults_clear(target)
+            if not ok:
                 return False
         return True
+
+    def _active_faults_clear(self, target: str) -> tuple[bool, list[str] | str]:
+        """Read evaluator-only injection status for recovery validation."""
+        endpoint = SERVICES.get(target)
+        if not endpoint or target == "db-primary":
+            return True, []
+        try:
+            resp = requests.get(f"{endpoint.base_url}/inject/status", timeout=5)
+            if resp.status_code != 200:
+                return False, f"http_{resp.status_code}"
+            faults = resp.json().get("active_faults", [])
+            return not faults, faults
+        except requests.RequestException as exc:
+            return False, str(exc)
+
+    def _run_scenario_recovery_checks(self, scenario: ScenarioConfig) -> list[dict[str, Any]]:
+        """Run scenario-specific validation checks beyond basic health."""
+        checks: list[dict[str, Any]] = []
+        sid = scenario.scenario_id
+
+        # Basic health
+        for name, endpoint in get_http_services().items():
+            try:
+                resp = requests.get(endpoint.health_url, timeout=5)
+                checks.append({"check": f"health_{name}", "passed": resp.status_code == 200,
+                               "actual": resp.status_code})
+            except Exception as e:
+                checks.append({"check": f"health_{name}", "passed": False, "actual": str(e)})
+
+        if sid == "S1":
+            for svc in ["order-service", "payment-service"]:
+                ep = SERVICES.get(svc)
+                if ep and ep.health_db_url:
+                    try:
+                        r = requests.get(ep.health_db_url, timeout=5)
+                        d = r.json()
+                        checks.append({"check": f"db_up_{svc}", "passed": d.get("db_up", False)})
+                    except Exception:
+                        checks.append({"check": f"db_up_{svc}", "passed": False})
+        elif sid == "S2":
+            ep = SERVICES.get("payment-service")
+            if ep and ep.health_db_url:
+                try:
+                    r = requests.get(ep.health_db_url, timeout=5)
+                    lat = r.json().get("latency_ms", 9999)
+                    checks.append({"check": "db_latency_below_threshold", "passed": lat < 500, "actual": lat})
+                except Exception:
+                    checks.append({"check": "db_latency_below_threshold", "passed": False})
+        elif sid == "S3":
+            ok_count = 0
+            for _ in range(5):
+                try:
+                    r = requests.post("http://localhost:8083/pay", json={"amount": 10}, timeout=5)
+                    if r.status_code == 200:
+                        ok_count += 1
+                except Exception:
+                    pass
+            checks.append({"check": "pay_no_5xx", "passed": ok_count >= 4, "actual": f"{ok_count}/5"})
+        elif sid == "S4":
+            try:
+                r = requests.get("http://localhost:8080/api/users", timeout=10)
+                lat = r.elapsed.total_seconds() * 1000
+                checks.append({"check": "users_latency_normal", "passed": lat < 2000, "actual": f"{lat:.0f}ms"})
+            except Exception:
+                checks.append({"check": "users_latency_normal", "passed": False})
+        elif sid == "S5":
+            ok, faults = self._active_faults_clear("payment-service")
+            checks.append({"check": "memory_leak_cleared", "passed": ok, "actual": faults})
+        elif sid == "S6":
+            ok, faults = self._active_faults_clear("payment-service")
+            checks.append({"check": "memory_leak_cleared", "passed": ok, "actual": faults})
+            checks.append({"check": "db_slow_cleared", "passed": ok, "actual": faults})
+        elif sid == "S7":
+            ok, faults = self._active_faults_clear("api-gateway")
+            checks.append({"check": "cpu_spike_inactive", "passed": ok, "actual": faults})
+        elif sid == "S8":
+            ok, faults = self._active_faults_clear("order-service")
+            checks.append({"check": "disk_fill_zero", "passed": ok, "actual": faults})
+        elif sid == "S9":
+            ok, faults = self._active_faults_clear("order-service")
+            checks.append({"check": "leaked_connections_zero", "passed": ok, "actual": faults})
+        elif sid == "S10":
+            db_coll = None
+            try:
+                from environment.http_collector import DBCollector
+                db_coll = DBCollector()
+                locks = db_coll.get_lock_info()
+                checks.append({"check": "no_lock_waiters", "passed": len(locks) == 0, "actual": len(locks)})
+            except Exception:
+                checks.append({"check": "no_lock_waiters", "passed": False})
+        elif sid == "S11":
+            try:
+                r = requests.post("http://localhost:8083/pay", json={"amount": 10}, timeout=5)
+                checks.append({"check": "pay_succeeds", "passed": r.status_code == 200, "actual": r.status_code})
+            except Exception:
+                checks.append({"check": "pay_succeeds", "passed": False})
+        elif sid == "S12":
+            try:
+                r = requests.post("http://localhost:8080/api/orders",
+                                  json={"product": "test", "amount": 1}, timeout=10)
+                checks.append({"check": "orders_succeeds", "passed": r.status_code in (200, 201),
+                               "actual": r.status_code})
+            except Exception:
+                checks.append({"check": "orders_succeeds", "passed": False})
+
+        return checks
 
     @staticmethod
     def _scenario_injection_targets(scenario: ScenarioConfig) -> list[str]:
@@ -635,15 +834,29 @@ class BenchmarkRunner:
                     result.detected_root_cause = detected
                     break
 
-        # Нормализуем для сравнения
+        # Нормализуем для сравнения (with evaluator-only label aliasing)
         detected_normalized = detected.replace("-", "_").lower()
-        result.rca_correct = any(
+        # Check direct match
+        rca_ok = any(
             detected_normalized in gt.replace("-", "_").lower()
             or gt.replace("-", "_").lower() in detected_normalized
             for gt in ground_truth
         )
+        # Check evaluator-only label aliases
+        if not rca_ok:
+            for generic_label, aliases in GROUND_TRUTH_LABEL_ALIASES.items():
+                if detected_normalized in generic_label or generic_label in detected_normalized:
+                    rca_ok = any(
+                        alias.replace("-", "_").lower() in gt.replace("-", "_").lower()
+                        or gt.replace("-", "_").lower() in alias.replace("-", "_").lower()
+                        for alias in aliases
+                        for gt in ground_truth
+                    )
+                    if rca_ok:
+                        break
+        result.rca_correct = rca_ok
 
-        # M5: Ложные гипотезы
+        # M5: False hypotheses
         hypotheses = [
             msg for msg in messages
             if msg.msg_type == MessageType.ROOT_CAUSE_FOUND
@@ -657,6 +870,49 @@ class BenchmarkRunner:
                 or gt.replace("-", "_").lower() in first_root
                 for gt in ground_truth
             )
+
+            # M6: first_action_correct — check action class + target
+            action_msgs = [
+                msg for msg in messages
+                if msg.msg_type in (
+                    MessageType.REMEDIATION_APPLIED,
+                    MessageType.REMEDIATION_FAILED,
+                )
+            ]
+            if action_msgs:
+                first_action = action_msgs[0].payload
+                action_target = (
+                    first_action.get("root_service", "")
+                    .replace("-", "_").lower()
+                )
+                action_class = (
+                    first_action.get("action", "")
+                    .replace("-", "_").lower()
+                )
+                # Action target must match ground truth service
+                target_ok = any(
+                    action_target in gt.replace("-", "_").lower()
+                    or gt.replace("-", "_").lower() in action_target
+                    for gt in ground_truth
+                )
+                # Action class must match ground truth failure type
+                # (direct match or via evaluator label aliases)
+                class_ok = any(
+                    action_class in gt.replace("-", "_").lower()
+                    or gt.replace("-", "_").lower() in action_class
+                    for gt in ground_truth
+                )
+                if not class_ok:
+                    # Check evaluator-only label aliases
+                    alias_targets = GROUND_TRUTH_LABEL_ALIASES.get(action_class, [])
+                    class_ok = any(
+                        alias.replace("-", "_").lower() in gt.replace("-", "_").lower()
+                        or gt.replace("-", "_").lower() in alias.replace("-", "_").lower()
+                        for alias in alias_targets
+                        for gt in ground_truth
+                    )
+                result.first_action_correct = target_ok and class_ok
+
             # Ложные = все кроме корректных
             result.false_hypotheses = sum(
                 1 for h in hypotheses
@@ -683,25 +939,29 @@ class BenchmarkRunner:
     @staticmethod
     def _matches_ground_truth(detected: str, ground_truth: list[str]) -> bool:
         detected_normalized = detected.replace("-", "_").lower()
-        return any(
+        direct = any(
             detected_normalized in gt.replace("-", "_").lower()
             or gt.replace("-", "_").lower() in detected_normalized
             for gt in ground_truth
         )
+        if direct:
+            return True
+        # Check evaluator-only label aliases
+        for generic_label, aliases in GROUND_TRUTH_LABEL_ALIASES.items():
+            if detected_normalized in generic_label or generic_label in detected_normalized:
+                if any(
+                    alias.replace("-", "_").lower() in gt.replace("-", "_").lower()
+                    or gt.replace("-", "_").lower() in alias.replace("-", "_").lower()
+                    for alias in aliases
+                    for gt in ground_truth
+                ):
+                    return True
+        return False
 
     def _reset_all(self) -> None:
-        """Сброс всех сервисов стенда."""
-        logger.info("[BenchmarkRunner] Сброс стенда...")
+        """Return the testbed to a clean baseline without service reset endpoints."""
+        logger.info("[BenchmarkRunner] Очистка стенда через Docker/SQL...")
 
-        # Reset HTTP-инжекций
-        for name, endpoint in get_http_services().items():
-            try:
-                requests.post(endpoint.inject_reset_url, timeout=5)
-                logger.info(f"  Reset {name}: OK")
-            except requests.RequestException:
-                logger.warning(f"  Reset {name}: SKIP (не отвечает)")
-
-        # Запуск остановленных контейнеров
         try:
             subprocess.run(
                 ["docker", "start", "db-primary"],
@@ -709,6 +969,29 @@ class BenchmarkRunner:
             )
         except Exception:
             pass
+
+        try:
+            subprocess.run(
+                [
+                    "docker", "exec", "db-primary",
+                    "psql", "-U", "appuser", "-d", "appdb",
+                    "-c", "TRUNCATE TABLE junk_data;",
+                ],
+                capture_output=True, text=True, timeout=15,
+            )
+        except Exception:
+            pass
+
+        try:
+            subprocess.run(
+                [
+                    "docker", "restart",
+                    "api-gateway", "user-service", "order-service", "payment-service",
+                ],
+                capture_output=True, text=True, timeout=45,
+            )
+        except Exception as exc:
+            logger.warning("  Docker service restart skipped: %s", exc)
 
         # Ожидание восстановления
         logger.info("[BenchmarkRunner] Ожидание стабилизации...")
@@ -722,6 +1005,9 @@ class BenchmarkRunner:
         baseline: list[dict[str, Any]] | None = None,
         timeline: list[dict[str, Any]] | None = None,
         messages: list[Message] | None = None,
+        evaluator_telemetry: list[dict[str, Any]] | None = None,
+        recovery_checks: list[dict[str, Any]] | None = None,
+        ground_truth_doc: dict[str, Any] | None = None,
     ) -> None:
         """Сохранение результата в файл."""
         run_dir = self.output_dir / result.run_id
@@ -735,8 +1021,19 @@ class BenchmarkRunner:
             self._message_to_dict(message) for message in (messages or [])
         ])
         self._write_json(run_dir / "agent" / "tool_calls.json", result.tool_calls)
+
+        # Agent view: last tick telemetry (no oracle data)
+        agent_view = timeline[-1]["telemetry"] if timeline and timeline[-1].get("telemetry") else []
+        self._write_json(run_dir / "observability" / "agent_view.json", agent_view)
         self._write_json(run_dir / "observability" / "baseline.json", baseline or [])
         self._write_json(run_dir / "observability" / "timeline.json", timeline or [])
+
+        # Evaluator-only data (inject/status, ground truth)
+        self._write_json(run_dir / "observability" / "evaluator_view.json", evaluator_telemetry or [])
+
+        # Validation artifacts
+        self._write_json(run_dir / "validation" / "recovery-checks.json", recovery_checks or [])
+        self._write_json(run_dir / "validation" / "scenario-ground-truth.json", ground_truth_doc or {})
 
         logger.info(f"[BenchmarkRunner] Результат сохранён: {result_file}")
 

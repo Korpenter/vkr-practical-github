@@ -1,0 +1,11 @@
+{
+  "scenario_id": "S1",
+  "ground_truth": [
+    "db_primary.crash",
+    "db-primary.crash",
+    "db_crash"
+  ],
+  "category": "A",
+  "requires_tools": false,
+  "recovery_criterion": "Все /health = 200, /health/db.db_up = true"
+}

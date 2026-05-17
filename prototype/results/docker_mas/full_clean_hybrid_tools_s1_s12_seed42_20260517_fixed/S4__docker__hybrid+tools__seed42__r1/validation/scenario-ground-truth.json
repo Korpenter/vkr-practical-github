@@ -1,0 +1,11 @@
+{
+  "scenario_id": "S4",
+  "ground_truth": [
+    "user.slow_response",
+    "user-service.slow",
+    "slow_upstream"
+  ],
+  "category": "B",
+  "requires_tools": false,
+  "recovery_criterion": "gateway upstream_duration в норме, /health = 200"
+}

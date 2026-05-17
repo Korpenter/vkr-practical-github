@@ -1,0 +1,12 @@
+{
+  "scenario_id": "S6",
+  "ground_truth": [
+    "payment.memory_leak",
+    "payment.db_slow",
+    "payment-service.memory_leak",
+    "payment-service.db_slow"
+  ],
+  "category": "C",
+  "requires_tools": false,
+  "recovery_criterion": "memory в норме, latency в норме, /health = 200"
+}

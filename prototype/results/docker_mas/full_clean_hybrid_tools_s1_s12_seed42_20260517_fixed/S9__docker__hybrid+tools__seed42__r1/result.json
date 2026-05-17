@@ -1,0 +1,72 @@
+{
+  "run_id": "S9__docker__hybrid+tools__seed42__r1",
+  "timestamp_utc": "2026-05-17T17:29:31Z",
+  "scenario_id": "S9",
+  "agent_mode": "hybrid+tools",
+  "seed": 42,
+  "llm_model": "google/gemini-3.1-flash-lite",
+  "mttd_s": 14.17890166199868,
+  "mttr_s": 14.195648474000336,
+  "manual_actions": 0,
+  "rca_correct": true,
+  "false_hypotheses": 0,
+  "first_action_correct": true,
+  "rca_completeness": 0.3333333333333333,
+  "recidivism": false,
+  "compute_cost_ms": 6990.634,
+  "token_cost": 1036,
+  "detected_root_cause": "order-service",
+  "ground_truth": [
+    "order.connection_leak",
+    "order-service.connection_leak",
+    "connection_leak"
+  ],
+  "actions_taken": [
+    "docker restart order-service → успешно"
+  ],
+  "errors": [],
+  "detections": [
+    {
+      "event_id": "det-0001",
+      "incident_id": "INC-0001",
+      "severity": "low",
+      "affected_service": "order-service"
+    },
+    {
+      "event_id": "det-0002",
+      "incident_id": "INC-0002",
+      "severity": "low",
+      "affected_service": "payment-service"
+    }
+  ],
+  "hypotheses": [
+    {
+      "event_id": "hyp-0003",
+      "incident_id": "INC-0001",
+      "root_cause_label": "order-service",
+      "confidence": 0.7
+    }
+  ],
+  "action_requests": [
+    {
+      "request_id": "act-0004",
+      "incident_id": "INC-0001",
+      "action_class": "connection_leak",
+      "target": "order-service",
+      "success": true,
+      "actions_taken": [
+        "docker restart order-service → успешно"
+      ]
+    }
+  ],
+  "usage_total": {
+    "runtime_ms": 6990.633960998821,
+    "input_tokens": 603,
+    "output_tokens": 433,
+    "tool_tokens": 0,
+    "external_calls": 1
+  },
+  "tool_calls": [],
+  "ticks": 1,
+  "final_status": "recovered"
+}

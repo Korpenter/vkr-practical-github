@@ -1,0 +1,142 @@
+[
+  {
+    "msg_type": "anomaly_detected",
+    "sender_id": "monitor-agent-01",
+    "target_role": "diagnostics",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "service": "order-service",
+      "anomalies": [
+        {
+          "metric": "db_lock_waiters",
+          "value": 1,
+          "threshold": 0,
+          "method": "symptom_gauge"
+        }
+      ],
+      "telemetry_snapshot": {
+        "service": "order-service",
+        "status": "healthy",
+        "cpu_usage": 0.0,
+        "memory_usage": 0.0,
+        "memory_usage_mb": 0.0,
+        "error_rate": 0.0,
+        "latency_ms": 0.0,
+        "health_ok": true,
+        "db_ok": true,
+        "upstream_durations": {},
+        "db_active_connections": 8,
+        "db_max_connections": 50,
+        "db_latency_ms": 8,
+        "db_lock_waiters": 1
+      },
+      "severity": "low"
+    }
+  },
+  {
+    "msg_type": "root_cause_found",
+    "sender_id": "hybrid-tool-required-inference",
+    "target_role": "response",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "root_cause": {
+        "root_service": "order-service",
+        "confidence": 0.9,
+        "failure_type": "db_lock_contention",
+        "reason": "Observable tool-required metric pattern"
+      },
+      "recommendation": "TOOLS_REQUIRED",
+      "ai_enhanced": false
+    }
+  },
+  {
+    "msg_type": "remediation_failed",
+    "sender_id": "response-agent-01",
+    "target_role": "validation",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "root_service": "order-service",
+      "action": "db_lock_contention",
+      "actions_taken": [
+        "Требуется MCP-ремедиация: MCP-план: execute_sql, execute_sql_write, docker_restart order-service"
+      ],
+      "success": false,
+      "diagnosis": {
+        "root_cause": {
+          "root_service": "order-service",
+          "confidence": 0.9,
+          "failure_type": "db_lock_contention",
+          "reason": "Observable tool-required metric pattern"
+        },
+        "recommendation": "TOOLS_REQUIRED",
+        "ai_enhanced": false
+      }
+    }
+  },
+  {
+    "msg_type": "validation_failed",
+    "sender_id": "validation-agent-01",
+    "target_role": "response",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "validation_passed": false,
+      "checks": [],
+      "error": "Ремедиация завершилась ошибкой",
+      "remediation_data": {
+        "root_service": "order-service",
+        "action": "db_lock_contention",
+        "actions_taken": [
+          "Требуется MCP-ремедиация: MCP-план: execute_sql, execute_sql_write, docker_restart order-service"
+        ],
+        "success": false,
+        "diagnosis": {
+          "root_cause": {
+            "root_service": "order-service",
+            "confidence": 0.9,
+            "failure_type": "db_lock_contention",
+            "reason": "Observable tool-required metric pattern"
+          },
+          "recommendation": "TOOLS_REQUIRED",
+          "ai_enhanced": false
+        }
+      }
+    }
+  },
+  {
+    "msg_type": "escalation",
+    "sender_id": "response-agent-01",
+    "target_role": "reporting",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "reason": "Автоматическая ремедиация не дала результата",
+      "original_data": {
+        "validation_passed": false,
+        "checks": [],
+        "error": "Ремедиация завершилась ошибкой",
+        "remediation_data": {
+          "root_service": "order-service",
+          "action": "db_lock_contention",
+          "actions_taken": [
+            "Требуется MCP-ремедиация: MCP-план: execute_sql, execute_sql_write, docker_restart order-service"
+          ],
+          "success": false,
+          "diagnosis": {
+            "root_cause": {
+              "root_service": "order-service",
+              "confidence": 0.9,
+              "failure_type": "db_lock_contention",
+              "reason": "Observable tool-required metric pattern"
+            },
+            "recommendation": "TOOLS_REQUIRED",
+            "ai_enhanced": false
+          }
+        }
+      }
+    }
+  }
+]

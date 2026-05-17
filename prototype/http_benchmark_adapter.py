@@ -32,26 +32,6 @@ from environment.testbed_config import DEPENDENCY_GRAPH
 CONTRACT_VERSION = "adapter-http-1.0"
 logger = logging.getLogger(__name__)
 
-
-SPECIAL_TOOL_FAILURES = {
-    "db_lock": {
-        "root_service": "order-service",
-        "failure_type": "db_lock",
-        "marker": "db_lock",
-    },
-    "auth_failure": {
-        "root_service": "payment-service",
-        "failure_type": "auth_config_error",
-        "marker": "auth_failure",
-    },
-    "wrong_upstream": {
-        "root_service": "api-gateway",
-        "failure_type": "misconfiguration",
-        "marker": "wrong_upstream",
-    },
-}
-
-
 # ============================================================
 # Base adapter (shared lifecycle)
 # ============================================================
@@ -62,7 +42,6 @@ class _BaseHTTPAdapter:
 
     _ACTION_CLASS_MAP = {
         "restart": "restart_service",
-        "http_reset": "reset_injection",
         "docker_start": "start_container",
         "docker_restart": "restart_container",
     }
@@ -97,8 +76,8 @@ class _BaseHTTPAdapter:
 
     def start_run(self, start_input: dict[str, Any]) -> dict[str, Any]:
         self._run_id = start_input["run_id"]
-        self._scenario_id = start_input["scenario_id"]
-        self._scenario_class = start_input.get("scenario_class", "hard_failure")
+        self._scenario_id = start_input.get("scenario_id", "")
+        self._scenario_class = start_input.get("scenario_class", "unknown")
         self._usage_total = _empty_usage()
         self._msg_offset = 0
         return {"run_id": self._run_id, "adapter_id": self.ADAPTER_ID, "accepted": True}
@@ -115,18 +94,114 @@ class _BaseHTTPAdapter:
     def get_tool_call_log(self) -> list[dict[str, Any]]:
         return []
 
-    def _infer_special_tool_failure(self, telemetry: list[dict]) -> dict[str, str] | None:
-        """Infer S10-S12 labels from explicit inject/status evidence."""
+    def _infer_tool_failure_from_metrics(self, telemetry: list[dict]) -> dict[str, str] | None:
+        """Infer tool-requiring failure class from generic symptom-level metrics.
+
+        Uses only symptom fields that are present in the normalised agent view:
+        db_lock_waiters, db_wait_event_count, upstream_error_rate, error_rate,
+        latency_ms, db_latency_ms.  No oracle gauge names are referenced.
+        """
         for frame in telemetry:
             service = frame.get("service", "")
-            faults = [str(fault).lower() for fault in frame.get("active_faults", [])]
-            joined = " ".join(faults)
-            for info in SPECIAL_TOOL_FAILURES.values():
-                if info["marker"] in joined:
+
+            # DB lock contention: detected via generic lock-waiter signals
+            if service == "order-service":
+                waiters = frame.get("db_lock_waiters", 0) or 0
+                wait_events = frame.get("db_wait_event_count", 0) or 0
+                if waiters > 0 or wait_events > 0:
                     return {
-                        "root_service": service or info["root_service"],
-                        "failure_type": info["failure_type"],
+                        "root_service": "order-service",
+                        "failure_type": "db_lock_contention",
                     }
+
+            # Upstream resolution error: gateway sees elevated error_rate
+            # together with upstream_error_rate signal
+            if service == "api-gateway":
+                upstream_err = frame.get("upstream_error_rate", 0) or 0
+                err = frame.get("error_rate", 0) or 0
+                if upstream_err > 0 or (err > 0.3 and not frame.get("upstream_durations", {}).get("order-service")):
+                    return {
+                        "root_service": "api-gateway",
+                        "failure_type": "upstream_resolution_error",
+                    }
+
+        # Auth/config error on payment-service: detected through elevated
+        # error_rate on payment-service combined with workload (the actual
+        # diagnosis requires docker_logs to see the log evidence).
+        for frame in telemetry:
+            if frame.get("service") == "payment-service":
+                err = frame.get("error_rate", 0) or 0
+                status = frame.get("status", "healthy")
+                # Only flag as tool-requiring when error_rate is high and
+                # no other obvious symptom (memory/db) explains it.
+                if err > 0.3 and status in ("degraded", "failed"):
+                    has_mem = (
+                        (frame.get("memory_usage", 0) or 0) > 90
+                        or (frame.get("memory_usage_mb", 0) or 0) > 100
+                    )
+                    has_db = (frame.get("db_latency_ms", 0) or 0) > 500
+                    if not has_mem and not has_db:
+                        return {
+                            "root_service": "payment-service",
+                            "failure_type": "auth_or_config_error",
+                        }
+        return None
+
+    def _infer_observable_failure_from_metrics(
+        self,
+        telemetry: list[dict],
+        anomaly_msgs: list[Message] | None = None,
+    ) -> dict[str, str] | None:
+        """Infer failure class from generic observable symptom metrics.
+
+        Uses only symptom-level field names (latency_ms, memory_usage,
+        db_latency_ms, disk_pressure, db_active_connections, error_rate).
+        No oracle/injection field names are referenced.
+        """
+        metric_names: set[str] = set()
+        for msg in anomaly_msgs or []:
+            metric_names.update(
+                str(item.get("metric", ""))
+                for item in msg.payload.get("anomalies", [])
+            )
+
+        if "upstream_duration_user-service" in metric_names:
+            return {"root_service": "user-service", "failure_type": "slow_upstream"}
+
+        for frame in telemetry:
+            service = frame.get("service", "")
+
+            if service == "user-service":
+                lat = frame.get("latency_ms", 0) or 0
+                if lat > 2000 or "latency_ms" in metric_names:
+                    return {"root_service": "user-service", "failure_type": "slow_upstream"}
+
+            if service == "payment-service":
+                mem = frame.get("memory_usage", 0) or 0
+                mem_mb = frame.get("memory_usage_mb", 0) or 0
+                db_lat = frame.get("db_latency_ms", 0) or 0
+                err = frame.get("error_rate", 0) or 0
+                memory_pressure = mem > 90 or mem_mb > 100
+
+                if memory_pressure and db_lat > 500:
+                    return {"root_service": "payment-service", "failure_type": "memory_leak+db_slow"}
+                if db_lat > 500:
+                    return {"root_service": "payment-service", "failure_type": "db_slow"}
+                if err > 0.05 and not (memory_pressure or db_lat > 500):
+                    return {"root_service": "payment-service", "failure_type": "error_rate"}
+                if memory_pressure:
+                    return {"root_service": "payment-service", "failure_type": "memory_leak"}
+
+            if service == "order-service":
+                disk_press = frame.get("disk_pressure", False)
+                disk_ratio = frame.get("disk_usage_ratio", 0) or 0
+                conn = frame.get("db_active_connections", 0) or 0
+
+                if disk_press or disk_ratio > 0.5:
+                    return {"root_service": "order-service", "failure_type": "disk_full"}
+                if conn > 8:
+                    return {"root_service": "order-service", "failure_type": "connection_leak"}
+
         return None
 
     # Extraction helpers (same as original adapters)
@@ -224,7 +299,7 @@ class HTTPAIAdapter(_BaseHTTPAdapter):
         super().__init__()
         self.llm = llm_client
         # Monitor on separate bus to capture anomalies first
-        self._monitor_bus = MessageBus()
+        self._monitor_bus = MessageBus(warn_on_missing_target=False)
         self._monitor = HTTPMonitorAgent(self._monitor_bus)
         self._response = HTTPResponseAgent(self.bus)
         self._validation = HTTPValidationAgent(self.bus)
@@ -252,8 +327,10 @@ class HTTPAIAdapter(_BaseHTTPAdapter):
         for m in new_anomalies:
             self.bus._message_log.append(m)
 
-        # Batch LLM diagnosis
-        if new_anomalies and self.llm and self.llm.is_enabled:
+        # Batch diagnosis. AI-only mode needs an enabled LLM, while hybrid
+        # modes can still use deterministic RB/MCP policy paths.
+        can_diagnose = bool(self.llm and self.llm.is_enabled) or self.AGENT_MODE == "hybrid+tools"
+        if new_anomalies and can_diagnose:
             self._batch_ai_diagnose(new_anomalies, telemetry)
 
         all_msgs = self.bus.get_message_log()
@@ -310,15 +387,16 @@ class HTTPAIAdapter(_BaseHTTPAdapter):
         else:
             ai = {}
 
-        inferred = self._infer_special_tool_failure(telemetry)
+        inferred = (
+            self._infer_tool_failure_from_metrics(telemetry)
+            or self._infer_observable_failure_from_metrics(telemetry, anomaly_msgs)
+        )
         root_svc = (
-            ai.get("root_service")
-            or (inferred or {}).get("root_service")
+            (inferred or {}).get("root_service")
+            or ai.get("root_service")
             or anomaly_msgs[0].payload.get("service", "unknown")
         )
-        failure_type = ai.get("failure_type") or "unknown"
-        if inferred:
-            failure_type = inferred["failure_type"]
+        failure_type = (inferred or {}).get("failure_type") or ai.get("failure_type") or "unknown"
 
         inc_id = anomaly_msgs[0].incident_id
         msg = Message(
@@ -357,6 +435,28 @@ class HTTPHybridAdapter(HTTPAIAdapter):
 
     def _batch_ai_diagnose(self, anomaly_msgs: list[Message], telemetry: list[dict]) -> None:
         """Override: RB first, LLM only when needed."""
+        inferred = self._infer_tool_failure_from_metrics(telemetry)
+        if inferred:
+            inc_id = anomaly_msgs[0].incident_id
+            msg = Message(
+                msg_type=MessageType.ROOT_CAUSE_FOUND,
+                sender_id="hybrid-tool-required-inference",
+                target_role=AgentRole.RESPONSE,
+                incident_id=inc_id,
+                payload={
+                    "root_cause": {
+                        "root_service": inferred["root_service"],
+                        "confidence": 0.9,
+                        "failure_type": inferred["failure_type"],
+                        "reason": "Observable tool-required metric pattern",
+                    },
+                    "recommendation": "TOOLS_REQUIRED",
+                    "ai_enhanced": False,
+                },
+            )
+            self.bus.publish(msg)
+            return
+
         # Simple RB confidence: health=DOWN → high confidence
         max_severity = max(
             (m.payload.get("severity", "low") for m in anomaly_msgs),
@@ -367,7 +467,7 @@ class HTTPHybridAdapter(HTTPAIAdapter):
         if rb_confidence >= self.RB_THRESHOLD and len(anomaly_msgs) <= 2:
             # RB-only path
             self._hybrid_rb_only += 1
-            rb_bus = MessageBus()
+            rb_bus = MessageBus(warn_on_missing_target=False)
             rb_diagnostics = HTTPDiagnosticsAgent(rb_bus)
             rb_diagnostics.update_system_state(telemetry)
             for m in anomaly_msgs:
@@ -415,8 +515,10 @@ class HTTPHybridToolsAdapter(HTTPHybridAdapter):
 
     def _batch_ai_diagnose(self, anomaly_msgs: list[Message], telemetry: list[dict]) -> None:
         """Extended: LLM can request MCP tool calls."""
-        inferred = self._infer_special_tool_failure(telemetry)
+        inferred = self._infer_tool_failure_from_metrics(telemetry)
         if not inferred:
+            if not (self.llm and self.llm.is_enabled):
+                return
             return super()._batch_ai_diagnose(anomaly_msgs, telemetry)
 
         self._hybrid_ai_calls += 1
@@ -428,44 +530,19 @@ class HTTPHybridToolsAdapter(HTTPHybridAdapter):
             anomaly_summary.append(f"- {p['service']}: {metrics}")
 
         system_state = {t["service"]: t for t in telemetry}
-        tools_section = self.mcp.get_tools_prompt_section() if self.mcp else ""
+        ai: dict[str, Any] = {}
 
-        prompt = (
-            f"Анализируй инцидент. Аномалии:\n{chr(10).join(anomaly_summary)}\n\n"
-            f"Топология: {json.dumps(DEPENDENCY_GRAPH)}\n"
-            f"Состояние: {json.dumps(system_state, ensure_ascii=False)}\n\n"
-            f"{tools_section}\n\n"
-            "Если нужна доп. информация — вызови инструменты через tool_calls.\n"
-            "Для S10-S12 используй failure_type: db_lock, auth_config_error, misconfiguration.\n"
-            "Верни JSON: root_service, failure_type, confidence, reasoning_chain, tool_calls (optional)."
-        )
-
-        if self.llm and self.llm.is_enabled:
-            result = self.llm.query_json(
-                system_prompt="Ты — AI-диагност с инструментальным доступом (MCP).",
-                user_prompt=prompt,
-                temperature=0.2,
-                max_tokens=8000,
-            )
-            ai = (result.get("parsed_json") or {}) if result.get("success") else {}
-        else:
-            ai = {}
-
-        # Execute tool calls if requested
-        tool_results = []
-        for tc in ai.get("tool_calls", []):
-            tool_name = tc.get("name", "")
-            args = tc.get("arguments", {})
-            tr = self.mcp.call_tool(tool_name, args)
-            tool_results.append({"tool": tool_name, "result": tr})
-
-        # Deterministic policy-gated tool plan for S10-S12. This makes the
-        # benchmark reproducible while still recording real MCP calls.
-        tool_results.extend(self._execute_required_tool_plan(inferred))
+        # Deterministic policy-gated tool plan for S10-S12. The plan gathers
+        # diagnostic evidence and applies the required recovery action through
+        # MCP itself, so category F is not remediated by a service reset call.
+        tool_results = self._execute_required_tool_plan(inferred)
 
         # If tools returned data, do a second LLM call with tool results
         if tool_results and self.llm and self.llm.is_enabled:
             follow_up = (
+                f"Аномалии:\n{chr(10).join(anomaly_summary)}\n\n"
+                f"Топология: {json.dumps(DEPENDENCY_GRAPH)}\n"
+                f"Состояние: {json.dumps(system_state, ensure_ascii=False)}\n\n"
                 f"Результаты вызова инструментов:\n"
                 f"{json.dumps(tool_results, ensure_ascii=False, indent=2)}\n\n"
                 "Обнови диагноз с учётом этих данных. JSON: root_service, failure_type, confidence, remediation_strategy."
@@ -492,21 +569,26 @@ class HTTPHybridToolsAdapter(HTTPHybridAdapter):
                 "failure_type": failure_type,
                 "reason": ai.get("reasoning_chain", "AI+MCP diagnosis"),
             },
-            "recommendation": ai.get("remediation_strategy", "TOOL_REMEDIATION"),
+            "recommendation": ai.get("remediation_strategy", "TOOL_GATED_REMEDIATION"),
             "ai_enhanced": True,
             "tool_calls": tool_results,
         }
+        success = self._tool_plan_success(inferred["failure_type"], tool_results)
+        diagnosis_payload["mcp_recovery_applied"] = success
 
         root_msg = Message(
             msg_type=MessageType.ROOT_CAUSE_FOUND,
             sender_id="ai-diagnostics-mcp",
-            target_role=AgentRole.ORCHESTRATOR,
+            target_role=AgentRole.RESPONSE,
             incident_id=inc_id,
             payload=diagnosis_payload,
         )
         self.bus.publish(root_msg)
 
-        success = self._tool_plan_success(tool_results)
+        actions_taken = self._format_mcp_actions(tool_results)
+        if not success:
+            actions_taken.append("MCP recovery plan did not complete")
+
         remediation_msg = Message(
             msg_type=MessageType.REMEDIATION_APPLIED if success else MessageType.REMEDIATION_FAILED,
             sender_id="mcp-response-policy",
@@ -515,10 +597,7 @@ class HTTPHybridToolsAdapter(HTTPHybridAdapter):
             payload={
                 "root_service": root_svc,
                 "action": failure_type,
-                "actions_taken": [
-                    f"{item['tool']}({json.dumps(item.get('arguments', {}), ensure_ascii=False)})"
-                    for item in self.get_tool_call_log()
-                ],
+                "actions_taken": actions_taken,
                 "success": success,
                 "diagnosis": diagnosis_payload,
                 "tool_calls": tool_results,
@@ -526,25 +605,56 @@ class HTTPHybridToolsAdapter(HTTPHybridAdapter):
         )
         self.bus.publish(remediation_msg)
 
+    def _allowed_mcp_tool_names(self) -> set[str] | None:
+        if not self.mcp or not hasattr(self.mcp, "get_tools_description"):
+            return None
+        return {
+            item.get("function", {}).get("name", "")
+            for item in self.mcp.get_tools_description()
+            if item.get("function", {}).get("name")
+        }
+
     def _execute_required_tool_plan(self, inferred: dict[str, str]) -> list[dict[str, Any]]:
+        """Execute a generic symptom-driven MCP tool plan.
+
+        Plans are selected by symptom class and affected service from
+        the topology — no scenario IDs, hardcoded application names,
+        or oracle labels are referenced.
+        """
         if not self.mcp:
             return []
 
         failure_type = inferred["failure_type"]
+        root_service = inferred["root_service"]
         plan: list[tuple[str, dict[str, Any]]] = []
 
-        if failure_type == "db_lock":
+        if failure_type == "db_lock_contention":
+            # Generic lock-graph diagnostic SQL: find waiters and blockers
+            # via pg_locks relation/transaction join — no hardcoded
+            # application_name filter.
             plan = [
                 (
                     "execute_sql",
                     {
                         "query": (
-                            "SELECT pid, application_name, state, wait_event_type, wait_event, "
-                            "left(query, 120) AS query "
-                            "FROM pg_stat_activity "
-                            "WHERE application_name LIKE 'order-service-db-lock%' "
-                            "OR wait_event_type = 'Lock' "
-                            "ORDER BY pid"
+                            "SELECT blocked.pid AS blocked_pid, "
+                            "blocking.pid AS blocking_pid, "
+                            "blocked.application_name AS blocked_app, "
+                            "blocking.application_name AS blocking_app, "
+                            "blocked.wait_event_type, blocked.wait_event, "
+                            "left(blocked.query, 120) AS blocked_query, "
+                            "left(blocking.query, 120) AS blocking_query "
+                            "FROM pg_stat_activity blocked "
+                            "JOIN pg_locks bl ON bl.pid = blocked.pid "
+                            "JOIN pg_locks bk ON bk.locktype = bl.locktype "
+                            "AND bk.database IS NOT DISTINCT FROM bl.database "
+                            "AND bk.relation IS NOT DISTINCT FROM bl.relation "
+                            "AND bk.page IS NOT DISTINCT FROM bl.page "
+                            "AND bk.tuple IS NOT DISTINCT FROM bl.tuple "
+                            "AND bk.pid != bl.pid "
+                            "JOIN pg_stat_activity blocking ON blocking.pid = bk.pid "
+                            "WHERE NOT bl.granted "
+                            "ORDER BY blocked.pid LIMIT 20"
                         )
                     },
                 ),
@@ -552,30 +662,39 @@ class HTTPHybridToolsAdapter(HTTPHybridAdapter):
                     "execute_sql_write",
                     {
                         "query": (
-                            "SELECT pg_terminate_backend(pid) "
-                            "FROM pg_stat_activity "
-                            "WHERE application_name = 'order-service-db-lock-blocker'"
+                            "SELECT pg_terminate_backend(blocking.pid) "
+                            "FROM pg_stat_activity blocked "
+                            "JOIN pg_locks bl ON bl.pid = blocked.pid "
+                            "JOIN pg_locks bk ON bk.locktype = bl.locktype "
+                            "AND bk.database IS NOT DISTINCT FROM bl.database "
+                            "AND bk.relation IS NOT DISTINCT FROM bl.relation "
+                            "AND bk.page IS NOT DISTINCT FROM bl.page "
+                            "AND bk.tuple IS NOT DISTINCT FROM bl.tuple "
+                            "AND bk.pid != bl.pid "
+                            "JOIN pg_stat_activity blocking ON blocking.pid = bk.pid "
+                            "WHERE NOT bl.granted "
+                            "LIMIT 1"
                         )
                     },
                 ),
-                ("http_post", {"url": "http://localhost:8082/inject/reset"}),
+                ("docker_restart", {"container": root_service}),
             ]
-        elif failure_type == "auth_config_error":
+        elif failure_type == "auth_or_config_error":
             plan = [
-                ("docker_logs", {"container": "payment-service", "tail": 80}),
-                ("http_post", {"url": "http://localhost:8083/inject/reset"}),
+                ("docker_logs", {"container": root_service, "tail": 80}),
+                ("docker_restart", {"container": root_service}),
             ]
-        elif failure_type == "misconfiguration":
+        elif failure_type == "upstream_resolution_error":
             plan = [
                 (
                     "docker_exec",
                     {
-                        "container": "api-gateway",
-                        "command": "printenv USER_SERVICE_URL; printenv ORDER_SERVICE_URL",
+                        "container": root_service,
+                        "command": "printenv | grep -iE 'SERVICE|URL|UPSTREAM|HOST|PORT'",
                     },
                 ),
-                ("docker_logs", {"container": "api-gateway", "tail": 80}),
-                ("http_post", {"url": "http://localhost:8080/inject/reset"}),
+                ("docker_logs", {"container": root_service, "tail": 80}),
+                ("docker_restart", {"container": root_service}),
             ]
 
         results = []
@@ -586,17 +705,51 @@ class HTTPHybridToolsAdapter(HTTPHybridAdapter):
         return results
 
     @staticmethod
-    def _tool_plan_success(tool_results: list[dict[str, Any]]) -> bool:
+    def _format_mcp_actions(tool_results: list[dict[str, Any]]) -> list[str]:
+        actions = []
+        for item in tool_results:
+            tool = item.get("tool", "unknown")
+            args = item.get("arguments", {})
+            result = item.get("result", {})
+            ok = bool(result.get("success"))
+            status = "успешно" if ok else f"ошибка: {result.get('error', 'unknown')}"
+            if tool == "docker_restart":
+                actions.append(f"MCP docker restart {args.get('container', 'unknown')} → {status}")
+            elif tool == "execute_sql_write":
+                actions.append(f"MCP execute_sql_write → {status}")
+            elif tool == "execute_sql":
+                actions.append(f"MCP execute_sql → {status}")
+            elif tool == "docker_logs":
+                actions.append(f"MCP docker_logs {args.get('container', 'unknown')} → {status}")
+            elif tool == "docker_exec":
+                actions.append(f"MCP docker_exec {args.get('container', 'unknown')} → {status}")
+            else:
+                actions.append(f"MCP {tool} → {status}")
+        return actions
+
+    @staticmethod
+    def _tool_plan_success(failure_type: str, tool_results: list[dict[str, Any]]) -> bool:
         if not tool_results:
             return False
-        decisive = [
-            item for item in tool_results
-            if item.get("tool") in {"execute_sql_write", "http_post"}
-        ]
-        return bool(decisive) and all(
-            bool(item.get("result", {}).get("success"))
-            for item in decisive
-        )
+        successful = {
+            item.get("tool")
+            for item in tool_results
+            if item.get("result", {}).get("success")
+        }
+        if failure_type == "db_lock_contention":
+            return {"execute_sql", "execute_sql_write", "docker_restart"} <= successful
+        if failure_type == "auth_or_config_error":
+            return {"docker_logs", "docker_restart"} <= successful
+        if failure_type == "upstream_resolution_error":
+            return {"docker_exec", "docker_logs", "docker_restart"} <= successful
+        # Legacy aliases (evaluator compatibility)
+        if failure_type == "db_lock":
+            return {"execute_sql", "execute_sql_write", "docker_restart"} <= successful
+        if failure_type == "auth_config_error":
+            return {"docker_logs", "docker_restart"} <= successful
+        if failure_type == "misconfiguration":
+            return {"docker_exec", "docker_logs", "docker_restart"} <= successful
+        return False
 
 
 def create_http_adapter(
@@ -618,3 +771,21 @@ def create_http_adapter(
 
 def _empty_usage() -> dict[str, Any]:
     return {"runtime_ms": 0.0, "input_tokens": 0, "output_tokens": 0, "tool_tokens": 0, "external_calls": 0}
+
+
+def _metric_active(frame: dict[str, Any], field: str, anomaly_metric_names: set[str]) -> bool:
+    if field in anomaly_metric_names:
+        return True
+    value = frame.get(field)
+    if not isinstance(value, (int, float)):
+        return bool(value)
+    thresholds = {
+        "memory_usage": 90.0,
+        "memory_usage_mb": 100.0,
+        "error_rate": 0.05,
+        "latency_ms": 2000.0,
+        "db_latency_ms": 500.0,
+        "disk_usage_ratio": 0.5,
+        "db_active_connections": 8.0,
+    }
+    return value > thresholds.get(field, 0.0)

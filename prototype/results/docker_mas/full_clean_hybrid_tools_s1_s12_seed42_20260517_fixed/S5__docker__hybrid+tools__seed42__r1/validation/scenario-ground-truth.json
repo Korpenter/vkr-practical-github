@@ -1,0 +1,11 @@
+{
+  "scenario_id": "S5",
+  "ground_truth": [
+    "payment.memory_leak",
+    "payment-service.memory_leak",
+    "memory_leak"
+  ],
+  "category": "D",
+  "requires_tools": false,
+  "recovery_criterion": "memory_usage в норме, /health = 200"
+}

@@ -1,0 +1,118 @@
+{
+  "run_id": "S10__docker__hybrid+tools__seed42__r1",
+  "timestamp_utc": "2026-05-17T17:30:52Z",
+  "scenario_id": "S10",
+  "agent_mode": "hybrid+tools",
+  "seed": 42,
+  "llm_model": "google/gemini-3.1-flash-lite",
+  "mttd_s": 9.368620641002053,
+  "mttr_s": 9.386813326000265,
+  "manual_actions": 0,
+  "rca_correct": true,
+  "false_hypotheses": 0,
+  "first_action_correct": true,
+  "rca_completeness": 0.3333333333333333,
+  "recidivism": false,
+  "compute_cost_ms": 4112.929,
+  "token_cost": 1733,
+  "detected_root_cause": "order-service",
+  "ground_truth": [
+    "db.lock_contention",
+    "order-service.db_lock",
+    "db_lock"
+  ],
+  "actions_taken": [
+    "MCP execute_sql → успешно",
+    "MCP execute_sql_write → успешно",
+    "MCP docker restart order-service → успешно"
+  ],
+  "errors": [],
+  "detections": [
+    {
+      "event_id": "det-0001",
+      "incident_id": "INC-0001",
+      "severity": "low",
+      "affected_service": "order-service"
+    }
+  ],
+  "hypotheses": [
+    {
+      "event_id": "hyp-0002",
+      "incident_id": "INC-0001",
+      "root_cause_label": "order-service",
+      "confidence": 0.95
+    }
+  ],
+  "action_requests": [
+    {
+      "request_id": "act-0003",
+      "incident_id": "INC-0001",
+      "action_class": "db_lock_contention",
+      "target": "order-service",
+      "success": true,
+      "actions_taken": [
+        "MCP execute_sql → успешно",
+        "MCP execute_sql_write → успешно",
+        "MCP docker restart order-service → успешно"
+      ]
+    }
+  ],
+  "usage_total": {
+    "runtime_ms": 4112.9286069990485,
+    "input_tokens": 1298,
+    "output_tokens": 435,
+    "tool_tokens": 0,
+    "external_calls": 1
+  },
+  "tool_calls": [
+    {
+      "tool": "execute_sql",
+      "arguments": {
+        "query": "SELECT blocked.pid AS blocked_pid, blocking.pid AS blocking_pid, blocked.application_name AS blocked_app, blocking.application_name AS blocking_app, blocked.wait_event_type, blocked.wait_event, left(blocked.query, 120) AS blocked_query, left(blocking.query, 120) AS blocking_query FROM pg_stat_activity blocked JOIN pg_locks bl ON bl.pid = blocked.pid JOIN pg_locks bk ON bk.locktype = bl.locktype AND bk.database IS NOT DISTINCT FROM bl.database AND bk.relation IS NOT DISTINCT FROM bl.relation AND bk.page IS NOT DISTINCT FROM bl.page AND bk.tuple IS NOT DISTINCT FROM bl.tuple AND bk.pid != bl.pid JOIN pg_stat_activity blocking ON blocking.pid = bk.pid WHERE NOT bl.granted ORDER BY blocked.pid LIMIT 20"
+      },
+      "timestamp": 1779039033.1450067,
+      "result": {
+        "success": true,
+        "result": "blocked_pid | blocking_pid | blocked_app | blocking_app | wait_event_type | wait_event | blocked_query | blocking_query\n-----------------------------------------------------------------------------------------------------------------------\n1963 | 1962 | db-lock-waiting-session | db-lock-blocking-session | Lock | transactionid | UPDATE lock_probe SET value = value + 1, updated_at = now() WHERE id = 1 | UPDATE lock_probe SET value = value + 1, updated_at = now() WHERE id = 1",
+        "error": null,
+        "row_count": 1,
+        "columns": [
+          "blocked_pid",
+          "blocking_pid",
+          "blocked_app",
+          "blocking_app",
+          "wait_event_type",
+          "wait_event",
+          "blocked_query",
+          "blocking_query"
+        ]
+      }
+    },
+    {
+      "tool": "execute_sql_write",
+      "arguments": {
+        "query": "SELECT pg_terminate_backend(blocking.pid) FROM pg_stat_activity blocked JOIN pg_locks bl ON bl.pid = blocked.pid JOIN pg_locks bk ON bk.locktype = bl.locktype AND bk.database IS NOT DISTINCT FROM bl.database AND bk.relation IS NOT DISTINCT FROM bl.relation AND bk.page IS NOT DISTINCT FROM bl.page AND bk.tuple IS NOT DISTINCT FROM bl.tuple AND bk.pid != bl.pid JOIN pg_stat_activity blocking ON blocking.pid = bk.pid WHERE NOT bl.granted LIMIT 1"
+      },
+      "timestamp": 1779039033.1623013,
+      "result": {
+        "success": true,
+        "result": "(True,)",
+        "error": null
+      }
+    },
+    {
+      "tool": "docker_restart",
+      "arguments": {
+        "container": "order-service"
+      },
+      "timestamp": 1779039033.1765275,
+      "result": {
+        "success": true,
+        "result": "order-service",
+        "error": null
+      }
+    }
+  ],
+  "ticks": 1,
+  "final_status": "recovered"
+}

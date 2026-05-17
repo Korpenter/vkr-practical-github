@@ -1,0 +1,182 @@
+[
+  {
+    "tick": 1,
+    "telemetry": [
+      {
+        "service": "api-gateway",
+        "status": "healthy",
+        "cpu_usage": 0.01,
+        "memory_usage": 0.0,
+        "memory_usage_mb": 0.0,
+        "error_rate": 0.0,
+        "latency_ms": 0.0,
+        "health_ok": true,
+        "db_ok": null,
+        "upstream_durations": {}
+      },
+      {
+        "service": "user-service",
+        "status": "healthy",
+        "cpu_usage": 0.0,
+        "memory_usage": 0.0,
+        "memory_usage_mb": 0.0,
+        "error_rate": 0.0,
+        "latency_ms": 0.0,
+        "health_ok": true,
+        "db_ok": null,
+        "upstream_durations": {}
+      },
+      {
+        "service": "order-service",
+        "status": "healthy",
+        "cpu_usage": 0.0,
+        "memory_usage": 0.0,
+        "memory_usage_mb": 0.0,
+        "error_rate": 0.0,
+        "latency_ms": 0.0,
+        "health_ok": true,
+        "db_ok": true,
+        "upstream_durations": {},
+        "db_active_connections": 6,
+        "db_max_connections": 50,
+        "db_latency_ms": 8,
+        "db_lock_waiters": 0
+      },
+      {
+        "service": "payment-service",
+        "status": "healthy",
+        "cpu_usage": 0.0,
+        "memory_usage": 0.15,
+        "memory_usage_mb": 23.37,
+        "error_rate": 0.0,
+        "latency_ms": 0.0,
+        "health_ok": true,
+        "db_ok": true,
+        "upstream_durations": {},
+        "db_active_connections": 6,
+        "db_max_connections": 50,
+        "db_latency_ms": 8
+      }
+    ]
+  },
+  {
+    "tick": 2,
+    "telemetry": [
+      {
+        "service": "api-gateway",
+        "status": "healthy",
+        "cpu_usage": 0.01,
+        "memory_usage": 0.0,
+        "memory_usage_mb": 0.0,
+        "error_rate": 0.0,
+        "latency_ms": 0.0,
+        "health_ok": true,
+        "db_ok": null,
+        "upstream_durations": {}
+      },
+      {
+        "service": "user-service",
+        "status": "healthy",
+        "cpu_usage": 0.0,
+        "memory_usage": 0.0,
+        "memory_usage_mb": 0.0,
+        "error_rate": 0.0,
+        "latency_ms": 0.0,
+        "health_ok": true,
+        "db_ok": null,
+        "upstream_durations": {}
+      },
+      {
+        "service": "order-service",
+        "status": "healthy",
+        "cpu_usage": 0.0,
+        "memory_usage": 0.0,
+        "memory_usage_mb": 0.0,
+        "error_rate": 0.0,
+        "latency_ms": 0.0,
+        "health_ok": true,
+        "db_ok": true,
+        "upstream_durations": {},
+        "db_active_connections": 6,
+        "db_max_connections": 50,
+        "db_latency_ms": 8,
+        "db_lock_waiters": 0
+      },
+      {
+        "service": "payment-service",
+        "status": "healthy",
+        "cpu_usage": 0.0,
+        "memory_usage": 0.15,
+        "memory_usage_mb": 23.38,
+        "error_rate": 0.0,
+        "latency_ms": 0.0,
+        "health_ok": true,
+        "db_ok": true,
+        "upstream_durations": {},
+        "db_active_connections": 6,
+        "db_max_connections": 50,
+        "db_latency_ms": 7
+      }
+    ]
+  },
+  {
+    "tick": 3,
+    "telemetry": [
+      {
+        "service": "api-gateway",
+        "status": "healthy",
+        "cpu_usage": 0.01,
+        "memory_usage": 0.0,
+        "memory_usage_mb": 0.0,
+        "error_rate": 0.0,
+        "latency_ms": 0.0,
+        "health_ok": true,
+        "db_ok": null,
+        "upstream_durations": {}
+      },
+      {
+        "service": "user-service",
+        "status": "healthy",
+        "cpu_usage": 0.0,
+        "memory_usage": 0.0,
+        "memory_usage_mb": 0.0,
+        "error_rate": 0.0,
+        "latency_ms": 0.0,
+        "health_ok": true,
+        "db_ok": null,
+        "upstream_durations": {}
+      },
+      {
+        "service": "order-service",
+        "status": "healthy",
+        "cpu_usage": 0.0,
+        "memory_usage": 0.0,
+        "memory_usage_mb": 0.0,
+        "error_rate": 0.0,
+        "latency_ms": 0.0,
+        "health_ok": true,
+        "db_ok": true,
+        "upstream_durations": {},
+        "db_active_connections": 6,
+        "db_max_connections": 50,
+        "db_latency_ms": 7,
+        "db_lock_waiters": 0
+      },
+      {
+        "service": "payment-service",
+        "status": "healthy",
+        "cpu_usage": 0.0,
+        "memory_usage": 0.15,
+        "memory_usage_mb": 23.39,
+        "error_rate": 0.0,
+        "latency_ms": 0.0,
+        "health_ok": true,
+        "db_ok": true,
+        "upstream_durations": {},
+        "db_active_connections": 6,
+        "db_max_connections": 50,
+        "db_latency_ms": 8
+      }
+    ]
+  }
+]

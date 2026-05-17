@@ -1,0 +1,11 @@
+{
+  "scenario_id": "S3",
+  "ground_truth": [
+    "payment.error_injection",
+    "payment-service.error_rate",
+    "error_rate"
+  ],
+  "category": "A",
+  "requires_tools": false,
+  "recovery_criterion": "error_rate = 0, /health = 200"
+}

@@ -1,0 +1,49 @@
+[
+  {
+    "tool": "execute_sql",
+    "arguments": {
+      "query": "SELECT blocked.pid AS blocked_pid, blocking.pid AS blocking_pid, blocked.application_name AS blocked_app, blocking.application_name AS blocking_app, blocked.wait_event_type, blocked.wait_event, left(blocked.query, 120) AS blocked_query, left(blocking.query, 120) AS blocking_query FROM pg_stat_activity blocked JOIN pg_locks bl ON bl.pid = blocked.pid JOIN pg_locks bk ON bk.locktype = bl.locktype AND bk.database IS NOT DISTINCT FROM bl.database AND bk.relation IS NOT DISTINCT FROM bl.relation AND bk.page IS NOT DISTINCT FROM bl.page AND bk.tuple IS NOT DISTINCT FROM bl.tuple AND bk.pid != bl.pid JOIN pg_stat_activity blocking ON blocking.pid = bk.pid WHERE NOT bl.granted ORDER BY blocked.pid LIMIT 20"
+    },
+    "timestamp": 1779039033.1450067,
+    "result": {
+      "success": true,
+      "result": "blocked_pid | blocking_pid | blocked_app | blocking_app | wait_event_type | wait_event | blocked_query | blocking_query\n-----------------------------------------------------------------------------------------------------------------------\n1963 | 1962 | db-lock-waiting-session | db-lock-blocking-session | Lock | transactionid | UPDATE lock_probe SET value = value + 1, updated_at = now() WHERE id = 1 | UPDATE lock_probe SET value = value + 1, updated_at = now() WHERE id = 1",
+      "error": null,
+      "row_count": 1,
+      "columns": [
+        "blocked_pid",
+        "blocking_pid",
+        "blocked_app",
+        "blocking_app",
+        "wait_event_type",
+        "wait_event",
+        "blocked_query",
+        "blocking_query"
+      ]
+    }
+  },
+  {
+    "tool": "execute_sql_write",
+    "arguments": {
+      "query": "SELECT pg_terminate_backend(blocking.pid) FROM pg_stat_activity blocked JOIN pg_locks bl ON bl.pid = blocked.pid JOIN pg_locks bk ON bk.locktype = bl.locktype AND bk.database IS NOT DISTINCT FROM bl.database AND bk.relation IS NOT DISTINCT FROM bl.relation AND bk.page IS NOT DISTINCT FROM bl.page AND bk.tuple IS NOT DISTINCT FROM bl.tuple AND bk.pid != bl.pid JOIN pg_stat_activity blocking ON blocking.pid = bk.pid WHERE NOT bl.granted LIMIT 1"
+    },
+    "timestamp": 1779039033.1623013,
+    "result": {
+      "success": true,
+      "result": "(True,)",
+      "error": null
+    }
+  },
+  {
+    "tool": "docker_restart",
+    "arguments": {
+      "container": "order-service"
+    },
+    "timestamp": 1779039033.1765275,
+    "result": {
+      "success": true,
+      "result": "order-service",
+      "error": null
+    }
+  }
+]

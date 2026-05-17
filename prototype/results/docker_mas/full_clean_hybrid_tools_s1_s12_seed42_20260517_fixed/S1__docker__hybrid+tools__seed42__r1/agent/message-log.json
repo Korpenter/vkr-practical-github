@@ -1,0 +1,590 @@
+[
+  {
+    "msg_type": "anomaly_detected",
+    "sender_id": "monitor-agent-01",
+    "target_role": "diagnostics",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "service": "order-service",
+      "anomalies": [
+        {
+          "metric": "health",
+          "value": "DOWN",
+          "threshold": "UP",
+          "method": "health_check"
+        },
+        {
+          "metric": "db_health",
+          "value": "DOWN",
+          "threshold": "UP",
+          "method": "health_db_check"
+        }
+      ],
+      "telemetry_snapshot": {
+        "service": "order-service",
+        "status": "degraded",
+        "cpu_usage": 0.0,
+        "memory_usage": 0.0,
+        "memory_usage_mb": 0.0,
+        "error_rate": 0.0,
+        "latency_ms": 0.0,
+        "health_ok": false,
+        "db_ok": false,
+        "upstream_durations": {}
+      },
+      "severity": "critical"
+    }
+  },
+  {
+    "msg_type": "anomaly_detected",
+    "sender_id": "monitor-agent-01",
+    "target_role": "diagnostics",
+    "incident_id": "INC-0002",
+    "correlation_id": "",
+    "payload": {
+      "service": "payment-service",
+      "anomalies": [
+        {
+          "metric": "health",
+          "value": "DOWN",
+          "threshold": "UP",
+          "method": "health_check"
+        },
+        {
+          "metric": "db_health",
+          "value": "DOWN",
+          "threshold": "UP",
+          "method": "health_db_check"
+        }
+      ],
+      "telemetry_snapshot": {
+        "service": "payment-service",
+        "status": "degraded",
+        "cpu_usage": 0.0,
+        "memory_usage": 0.15,
+        "memory_usage_mb": 23.61,
+        "error_rate": 0.0,
+        "latency_ms": 0.0,
+        "health_ok": false,
+        "db_ok": false,
+        "upstream_durations": {}
+      },
+      "severity": "critical"
+    }
+  },
+  {
+    "msg_type": "root_cause_found",
+    "sender_id": "diagnostics-agent-01",
+    "target_role": "response",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "incident_id": "INC-0001",
+      "reported_service": "order-service",
+      "root_cause": {
+        "root_service": "db-primary",
+        "confidence": 0.9,
+        "path": [
+          "order-service",
+          "db-primary"
+        ],
+        "reason": "DB health check failed; PostgreSQL is the shared failing dependency",
+        "failure_type": "db_crash"
+      },
+      "anomalies": [
+        {
+          "metric": "health",
+          "value": "DOWN",
+          "threshold": "UP",
+          "method": "health_check"
+        },
+        {
+          "metric": "db_health",
+          "value": "DOWN",
+          "threshold": "UP",
+          "method": "health_db_check"
+        }
+      ],
+      "impacted_services": [
+        "order-service",
+        "payment-service"
+      ],
+      "impacted_count": 2,
+      "recommendation": "START: Запуск остановленного контейнера БД"
+    }
+  },
+  {
+    "msg_type": "remediation_applied",
+    "sender_id": "response-agent-01",
+    "target_role": "validation",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "root_service": "db-primary",
+      "action": "db_crash",
+      "actions_taken": [
+        "docker start db-primary → успешно"
+      ],
+      "success": true,
+      "diagnosis": {
+        "incident_id": "INC-0001",
+        "reported_service": "order-service",
+        "root_cause": {
+          "root_service": "db-primary",
+          "confidence": 0.9,
+          "path": [
+            "order-service",
+            "db-primary"
+          ],
+          "reason": "DB health check failed; PostgreSQL is the shared failing dependency",
+          "failure_type": "db_crash"
+        },
+        "anomalies": [
+          {
+            "metric": "health",
+            "value": "DOWN",
+            "threshold": "UP",
+            "method": "health_check"
+          },
+          {
+            "metric": "db_health",
+            "value": "DOWN",
+            "threshold": "UP",
+            "method": "health_db_check"
+          }
+        ],
+        "impacted_services": [
+          "order-service",
+          "payment-service"
+        ],
+        "impacted_count": 2,
+        "recommendation": "START: Запуск остановленного контейнера БД"
+      }
+    }
+  },
+  {
+    "msg_type": "validation_passed",
+    "sender_id": "validation-agent-01",
+    "target_role": "reporting",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "validation_passed": true,
+      "checks": [
+        {
+          "check": "Health api-gateway",
+          "expected": "200 OK",
+          "actual": "200",
+          "passed": true
+        },
+        {
+          "check": "Health user-service",
+          "expected": "200 OK",
+          "actual": "200",
+          "passed": true
+        },
+        {
+          "check": "Health order-service",
+          "expected": "200 OK",
+          "actual": "200",
+          "passed": true
+        },
+        {
+          "check": "DB Health order-service",
+          "expected": "db_up: true",
+          "actual": "db_up: True",
+          "passed": true
+        },
+        {
+          "check": "Health payment-service",
+          "expected": "200 OK",
+          "actual": "200",
+          "passed": true
+        },
+        {
+          "check": "DB Health payment-service",
+          "expected": "db_up: true",
+          "actual": "db_up: True",
+          "passed": true
+        }
+      ],
+      "error": "",
+      "remediation_data": {
+        "root_service": "db-primary",
+        "action": "db_crash",
+        "actions_taken": [
+          "docker start db-primary → успешно"
+        ],
+        "success": true,
+        "diagnosis": {
+          "incident_id": "INC-0001",
+          "reported_service": "order-service",
+          "root_cause": {
+            "root_service": "db-primary",
+            "confidence": 0.9,
+            "path": [
+              "order-service",
+              "db-primary"
+            ],
+            "reason": "DB health check failed; PostgreSQL is the shared failing dependency",
+            "failure_type": "db_crash"
+          },
+          "anomalies": [
+            {
+              "metric": "health",
+              "value": "DOWN",
+              "threshold": "UP",
+              "method": "health_check"
+            },
+            {
+              "metric": "db_health",
+              "value": "DOWN",
+              "threshold": "UP",
+              "method": "health_db_check"
+            }
+          ],
+          "impacted_services": [
+            "order-service",
+            "payment-service"
+          ],
+          "impacted_count": 2,
+          "recommendation": "START: Запуск остановленного контейнера БД"
+        }
+      }
+    }
+  },
+  {
+    "msg_type": "incident_closed",
+    "sender_id": "reporting-agent-01",
+    "target_role": null,
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "report": {
+        "incident_id": "INC-0001",
+        "status": "RESOLVED",
+        "root_cause": {
+          "service": "db-primary",
+          "confidence": 0.9,
+          "description": "DB health check failed; PostgreSQL is the shared failing dependency",
+          "propagation_path": [
+            "order-service",
+            "db-primary"
+          ]
+        },
+        "impact": {
+          "affected_services": [
+            "order-service",
+            "payment-service"
+          ],
+          "count": 2
+        },
+        "remediation": {
+          "action": "db_crash",
+          "steps": [
+            "docker start db-primary → успешно"
+          ]
+        },
+        "validation": {
+          "passed": true,
+          "checks": [
+            {
+              "check": "Health api-gateway",
+              "expected": "200 OK",
+              "actual": "200",
+              "passed": true
+            },
+            {
+              "check": "Health user-service",
+              "expected": "200 OK",
+              "actual": "200",
+              "passed": true
+            },
+            {
+              "check": "Health order-service",
+              "expected": "200 OK",
+              "actual": "200",
+              "passed": true
+            },
+            {
+              "check": "DB Health order-service",
+              "expected": "db_up: true",
+              "actual": "db_up: True",
+              "passed": true
+            },
+            {
+              "check": "Health payment-service",
+              "expected": "200 OK",
+              "actual": "200",
+              "passed": true
+            },
+            {
+              "check": "DB Health payment-service",
+              "expected": "db_up: true",
+              "actual": "db_up: True",
+              "passed": true
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "msg_type": "root_cause_found",
+    "sender_id": "diagnostics-agent-01",
+    "target_role": "response",
+    "incident_id": "INC-0002",
+    "correlation_id": "",
+    "payload": {
+      "incident_id": "INC-0002",
+      "reported_service": "payment-service",
+      "root_cause": {
+        "root_service": "db-primary",
+        "confidence": 0.9,
+        "path": [
+          "payment-service",
+          "db-primary"
+        ],
+        "reason": "DB health check failed; PostgreSQL is the shared failing dependency",
+        "failure_type": "db_crash"
+      },
+      "anomalies": [
+        {
+          "metric": "health",
+          "value": "DOWN",
+          "threshold": "UP",
+          "method": "health_check"
+        },
+        {
+          "metric": "db_health",
+          "value": "DOWN",
+          "threshold": "UP",
+          "method": "health_db_check"
+        }
+      ],
+      "impacted_services": [
+        "order-service",
+        "payment-service"
+      ],
+      "impacted_count": 2,
+      "recommendation": "START: Запуск остановленного контейнера БД"
+    }
+  },
+  {
+    "msg_type": "remediation_applied",
+    "sender_id": "response-agent-01",
+    "target_role": "validation",
+    "incident_id": "INC-0002",
+    "correlation_id": "",
+    "payload": {
+      "root_service": "db-primary",
+      "action": "db_crash",
+      "actions_taken": [
+        "docker start db-primary → успешно"
+      ],
+      "success": true,
+      "diagnosis": {
+        "incident_id": "INC-0002",
+        "reported_service": "payment-service",
+        "root_cause": {
+          "root_service": "db-primary",
+          "confidence": 0.9,
+          "path": [
+            "payment-service",
+            "db-primary"
+          ],
+          "reason": "DB health check failed; PostgreSQL is the shared failing dependency",
+          "failure_type": "db_crash"
+        },
+        "anomalies": [
+          {
+            "metric": "health",
+            "value": "DOWN",
+            "threshold": "UP",
+            "method": "health_check"
+          },
+          {
+            "metric": "db_health",
+            "value": "DOWN",
+            "threshold": "UP",
+            "method": "health_db_check"
+          }
+        ],
+        "impacted_services": [
+          "order-service",
+          "payment-service"
+        ],
+        "impacted_count": 2,
+        "recommendation": "START: Запуск остановленного контейнера БД"
+      }
+    }
+  },
+  {
+    "msg_type": "validation_passed",
+    "sender_id": "validation-agent-01",
+    "target_role": "reporting",
+    "incident_id": "INC-0002",
+    "correlation_id": "",
+    "payload": {
+      "validation_passed": true,
+      "checks": [
+        {
+          "check": "Health api-gateway",
+          "expected": "200 OK",
+          "actual": "200",
+          "passed": true
+        },
+        {
+          "check": "Health user-service",
+          "expected": "200 OK",
+          "actual": "200",
+          "passed": true
+        },
+        {
+          "check": "Health order-service",
+          "expected": "200 OK",
+          "actual": "200",
+          "passed": true
+        },
+        {
+          "check": "DB Health order-service",
+          "expected": "db_up: true",
+          "actual": "db_up: True",
+          "passed": true
+        },
+        {
+          "check": "Health payment-service",
+          "expected": "200 OK",
+          "actual": "200",
+          "passed": true
+        },
+        {
+          "check": "DB Health payment-service",
+          "expected": "db_up: true",
+          "actual": "db_up: True",
+          "passed": true
+        }
+      ],
+      "error": "",
+      "remediation_data": {
+        "root_service": "db-primary",
+        "action": "db_crash",
+        "actions_taken": [
+          "docker start db-primary → успешно"
+        ],
+        "success": true,
+        "diagnosis": {
+          "incident_id": "INC-0002",
+          "reported_service": "payment-service",
+          "root_cause": {
+            "root_service": "db-primary",
+            "confidence": 0.9,
+            "path": [
+              "payment-service",
+              "db-primary"
+            ],
+            "reason": "DB health check failed; PostgreSQL is the shared failing dependency",
+            "failure_type": "db_crash"
+          },
+          "anomalies": [
+            {
+              "metric": "health",
+              "value": "DOWN",
+              "threshold": "UP",
+              "method": "health_check"
+            },
+            {
+              "metric": "db_health",
+              "value": "DOWN",
+              "threshold": "UP",
+              "method": "health_db_check"
+            }
+          ],
+          "impacted_services": [
+            "order-service",
+            "payment-service"
+          ],
+          "impacted_count": 2,
+          "recommendation": "START: Запуск остановленного контейнера БД"
+        }
+      }
+    }
+  },
+  {
+    "msg_type": "incident_closed",
+    "sender_id": "reporting-agent-01",
+    "target_role": null,
+    "incident_id": "INC-0002",
+    "correlation_id": "",
+    "payload": {
+      "report": {
+        "incident_id": "INC-0002",
+        "status": "RESOLVED",
+        "root_cause": {
+          "service": "db-primary",
+          "confidence": 0.9,
+          "description": "DB health check failed; PostgreSQL is the shared failing dependency",
+          "propagation_path": [
+            "payment-service",
+            "db-primary"
+          ]
+        },
+        "impact": {
+          "affected_services": [
+            "order-service",
+            "payment-service"
+          ],
+          "count": 2
+        },
+        "remediation": {
+          "action": "db_crash",
+          "steps": [
+            "docker start db-primary → успешно"
+          ]
+        },
+        "validation": {
+          "passed": true,
+          "checks": [
+            {
+              "check": "Health api-gateway",
+              "expected": "200 OK",
+              "actual": "200",
+              "passed": true
+            },
+            {
+              "check": "Health user-service",
+              "expected": "200 OK",
+              "actual": "200",
+              "passed": true
+            },
+            {
+              "check": "Health order-service",
+              "expected": "200 OK",
+              "actual": "200",
+              "passed": true
+            },
+            {
+              "check": "DB Health order-service",
+              "expected": "db_up: true",
+              "actual": "db_up: True",
+              "passed": true
+            },
+            {
+              "check": "Health payment-service",
+              "expected": "200 OK",
+              "actual": "200",
+              "passed": true
+            },
+            {
+              "check": "DB Health payment-service",
+              "expected": "db_up: true",
+              "actual": "db_up: True",
+              "passed": true
+            }
+          ]
+        }
+      }
+    }
+  }
+]

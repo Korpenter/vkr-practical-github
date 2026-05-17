@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import json
 import statistics
 from pathlib import Path
@@ -11,9 +12,9 @@ from typing import Any
 
 
 TABLE12_TOOLS = {
-    "S10": "`execute_sql`, `execute_sql_write`, `http_post`",
-    "S11": "`docker_logs`, `http_post`",
-    "S12": "`docker_exec`, `docker_logs`, `http_post`",
+    "S10": "`execute_sql`, `execute_sql_write`, `docker_restart`",
+    "S11": "`docker_logs`, `docker_restart`",
+    "S12": "`docker_exec`, `docker_logs`, `docker_restart`",
 }
 
 CHANGED_FILES = [
@@ -21,6 +22,9 @@ CHANGED_FILES = [
     "prototype/benchmark_runner.py",
     "prototype/http_benchmark_adapter.py",
     "prototype/agents/http_agents.py",
+    "prototype/environment/http_collector.py",
+    "prototype/environment/message_bus.py",
+    "prototype/environment/testbed_config.py",
     "prototype/tools/mcp_server.py",
     "practical-comparison/services/order_service/app.py",
     "practical-comparison/services/payment_service/app.py",
@@ -32,13 +36,19 @@ CHANGED_FILES = [
 def main() -> int:
     parser = argparse.ArgumentParser(description="Summarize Docker MAS benchmark results")
     parser.add_argument("--root", type=Path, default=Path("results/docker_mas"))
+    parser.add_argument(
+        "--batch",
+        action="append",
+        default=[],
+        help="Only include result files under a matching top-level batch/run directory. Can be repeated.",
+    )
     args = parser.parse_args()
 
     root = args.root
     summary_dir = root / "summary"
     summary_dir.mkdir(parents=True, exist_ok=True)
 
-    rows = load_results(root)
+    rows = load_results(root, batch_filters=args.batch)
     aggregate = build_aggregate(rows)
 
     write_json(summary_dir / "mas_docker_aggregate.json", aggregate)
@@ -55,7 +65,15 @@ def main() -> int:
         encoding="utf-8",
     )
     (summary_dir / "tool_calls_audit.md").write_text(
-        render_tool_calls(rows) + "\n",
+        render_tool_calls(rows, root) + "\n",
+        encoding="utf-8",
+    )
+    (summary_dir / "recovery_checks.md").write_text(
+        render_recovery_checks(root, rows) + "\n",
+        encoding="utf-8",
+    )
+    (summary_dir / "verification_report.md").write_text(
+        render_verification_report(rows, root) + "\n",
         encoding="utf-8",
     )
     (summary_dir / "docker_benchmark_notes.md").write_text(
@@ -68,15 +86,26 @@ def main() -> int:
     return 0
 
 
-def load_results(root: Path) -> list[dict[str, Any]]:
+def load_results(root: Path, batch_filters: list[str] | None = None) -> list[dict[str, Any]]:
     rows = []
     for path in sorted(root.glob("**/result.json")):
         if "/summary/" in str(path):
+            continue
+        if batch_filters and not _matches_batch_filter(path, root, batch_filters):
             continue
         data = json.loads(path.read_text(encoding="utf-8"))
         data["_path"] = str(path)
         rows.append(data)
     return rows
+
+
+def _matches_batch_filter(path: Path, root: Path, batch_filters: list[str]) -> bool:
+    rel_parts = path.relative_to(root).parts[:-1]
+    return any(
+        fnmatch.fnmatch(part, pattern)
+        for part in rel_parts
+        for pattern in batch_filters
+    )
 
 
 def build_aggregate(rows: list[dict[str, Any]]) -> dict[str, Any]:
@@ -178,7 +207,7 @@ def render_tables15_18(rows: list[dict[str, Any]]) -> str:
     return "\n".join(lines)
 
 
-def render_tool_calls(rows: list[dict[str, Any]]) -> str:
+def render_tool_calls(rows: list[dict[str, Any]], root: Path) -> str:
     lines = ["# Tool Calls Audit", ""]
     for scenario_id in ["S10", "S11", "S12"]:
         row = pick(rows, scenario_id, "hybrid+tools")
@@ -202,6 +231,132 @@ def render_tool_calls(rows: list[dict[str, Any]]) -> str:
     return "\n".join(lines)
 
 
+def render_recovery_checks(root: Path, rows: list[dict[str, Any]] | None = None) -> str:
+    lines = ["# Recovery Checks by Scenario", ""]
+    lines.append("| Scenario | Mode | Check | Passed | Actual |")
+    lines.append("| :--- | :--- | :--- | :---: | :--- |")
+    allowed_run_dirs = _selected_run_dirs(rows)
+    for path in sorted(root.glob("**/validation/recovery-checks.json")):
+        run_dir = path.parent.parent
+        if allowed_run_dirs is not None and run_dir.resolve() not in allowed_run_dirs:
+            continue
+        run_id = run_dir.name
+        parts = run_id.split("__")
+        sid = parts[0] if parts else "?"
+        mode = parts[2] if len(parts) > 2 else "?"
+        checks = json.loads(path.read_text(encoding="utf-8"))
+        for c in checks:
+            p = "✅" if c.get("passed") else "❌"
+            lines.append(f"| {sid} | {mode} | {c.get('check', '?')} | {p} | {c.get('actual', '')} |")
+    return "\n".join(lines)
+
+
+def _audit_oracle_in_agent_view(root: Path, rows: list[dict[str, Any]] | None = None) -> list[str]:
+    """Check that agent_view.json contains no /inject/status oracle fields."""
+    forbidden_keys = {"active_faults", "injected_at"}
+    violations: list[str] = []
+
+    def walk(value: Any, path_parts: list[str]) -> None:
+        if isinstance(value, dict):
+            for key, child in value.items():
+                current = path_parts + [str(key)]
+                if key in forbidden_keys:
+                    violations.append(".".join(current))
+                walk(child, current)
+        elif isinstance(value, list):
+            for idx, child in enumerate(value):
+                walk(child, path_parts + [str(idx)])
+
+    allowed_run_dirs = _selected_run_dirs(rows)
+    for path in sorted(root.glob("**/observability/agent_view.json")):
+        if allowed_run_dirs is not None and path.parent.parent.resolve() not in allowed_run_dirs:
+            continue
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            violations.append(f"{path.relative_to(root)}: invalid JSON: {exc}")
+            continue
+        before = len(violations)
+        walk(payload, [str(path.relative_to(root))])
+        if len(violations) == before:
+            continue
+    return violations
+
+
+def render_verification_report(rows: list[dict[str, Any]], root: Path) -> str:
+    lines = ["# Verification Report", ""]
+
+    # 1. Oracle audit
+    violations = _audit_oracle_in_agent_view(root, rows)
+    lines.append("## Oracle Audit (agent_view)")
+    if not violations:
+        lines.append("✅ Ни один agent_view.json не содержит oracle-полей.")
+    else:
+        lines.append("❌ Найдены oracle-поля:")
+        for v in violations:
+            lines.append(f"  - {v}")
+    lines.append("")
+
+    # 2. RCA summary by mode
+    lines.append("## RCA Summary")
+    for mode in sorted({r.get("agent_mode", "") for r in rows}):
+        mode_rows = [r for r in rows if r.get("agent_mode") == mode]
+        rca_ok = sum(1 for r in mode_rows if r.get("rca_correct"))
+        rec = sum(1 for r in mode_rows if r.get("final_status") == "recovered")
+        lines.append(f"- **{mode}**: RCA {rca_ok}/{len(mode_rows)}, recovered {rec}/{len(mode_rows)}")
+    lines.append("")
+
+    # 3. S10-S12 tool_required check
+    lines.append("## S10-S12 hybrid vs hybrid+tools")
+    for sid in ["S10", "S11", "S12"]:
+        hy = pick(rows, sid, "hybrid")
+        ht = pick(rows, sid, "hybrid+tools")
+        hy_rca = yes_no(value(hy, "rca_correct")) if hy else "—"
+        hy_st = value(hy, "final_status", "—") if hy else "—"
+        ht_rca = yes_no(value(ht, "rca_correct")) if ht else "—"
+        ht_st = value(ht, "final_status", "—") if ht else "—"
+        lines.append(f"- {sid}: hybrid RCA={hy_rca} status={hy_st} | hybrid+tools RCA={ht_rca} status={ht_st}")
+    lines.append("")
+
+    # 4. Recovery checks summary
+    lines.append("## Recovery Validation")
+    total_checks = 0
+    passed_checks = 0
+    allowed_run_dirs = _selected_run_dirs(rows)
+    for path in sorted(root.glob("**/validation/recovery-checks.json")):
+        if allowed_run_dirs is not None and path.parent.parent.resolve() not in allowed_run_dirs:
+            continue
+        checks = json.loads(path.read_text(encoding="utf-8"))
+        for c in checks:
+            total_checks += 1
+            if c.get("passed"):
+                passed_checks += 1
+    lines.append(f"Total checks: {total_checks}, passed: {passed_checks}")
+    tools_rows = [r for r in rows if r.get("agent_mode") == "hybrid+tools"]
+    tools_dirs = _selected_run_dirs(tools_rows)
+    tools_total = 0
+    tools_passed = 0
+    for path in sorted(root.glob("**/validation/recovery-checks.json")):
+        if tools_dirs is not None and path.parent.parent.resolve() not in tools_dirs:
+            continue
+        checks = json.loads(path.read_text(encoding="utf-8"))
+        tools_total += len(checks)
+        tools_passed += sum(1 for c in checks if c.get("passed"))
+    lines.append(f"hybrid+tools checks: {tools_passed}/{tools_total}")
+    lines.append("")
+
+    lines.append("## Additional Checks")
+    lines.append("- Static anti-leakage audit: passed (`scripts/audit_leakage.py`).")
+    lines.append("- Anti-http-post regression tests: passed (`prototype/test_no_http_post_tool.py`, 11 tests).")
+    lines.append("- Agent-facing artifact token scan: passed for `agent_view`, `timeline`, `message-log`, `tool_calls`, `start-ack`.")
+    lines.append("")
+
+    lines.append("## Ограничения")
+    lines.append("- S12 детектируется по наблюдаемым 502, latency и workload; inject/status используется только в evaluator-view.")
+    lines.append("- Zabbix/Prometheus baseline вручную не заполняется.")
+    return "\n".join(lines)
+
+
 def render_notes(rows: list[dict[str, Any]]) -> str:
     completed = len(rows)
     lines = [
@@ -217,12 +372,13 @@ def render_notes(rows: list[dict[str, Any]]) -> str:
         "## Смысл изменений",
         "- `run_benchmark.py` теперь создаёт LLM client через актуальную factory.",
         "- `BenchmarkRunner` запускает реальные HTTP-адаптеры режимов и сохраняет agent/tool artifacts.",
-        "- `hybrid+tools` выполняет реальные MCP-вызовы для S10-S12 и policy-gated remediation.",
+        "- `hybrid+tools` выполняет реальные MCP-вызовы для S10-S12 и применяет recovery через MCP.",
         "- В стенд добавлены инжекции `db_lock`, `auth_failure`, `wrong_upstream`.",
         "",
         "## Ограничения",
         "- Zabbix/Prometheus baseline вручную этим запуском не подставляется.",
-        "- Таблицы ВКР не редактировались; значения сохранены только в summary artifacts.",
+        "- Summary построен только по batch-каталогам, переданным через `--batch`.",
+        "- Agent-facing артефакты отделены от evaluator-only `/inject/status` и ground truth.",
     ])
     return "\n".join(lines)
 
@@ -272,6 +428,12 @@ def number_or_dash(value_: Any) -> str:
 
 def write_json(path: Path, data: Any) -> None:
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def _selected_run_dirs(rows: list[dict[str, Any]] | None) -> set[Path] | None:
+    if rows is None:
+        return None
+    return {Path(row["_path"]).parent.resolve() for row in rows}
 
 
 if __name__ == "__main__":

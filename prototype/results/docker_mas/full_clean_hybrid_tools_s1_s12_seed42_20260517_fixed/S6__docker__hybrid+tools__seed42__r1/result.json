@@ -1,0 +1,67 @@
+{
+  "run_id": "S6__docker__hybrid+tools__seed42__r1",
+  "timestamp_utc": "2026-05-17T17:25:04Z",
+  "scenario_id": "S6",
+  "agent_mode": "hybrid+tools",
+  "seed": 42,
+  "llm_model": "google/gemini-3.1-flash-lite",
+  "mttd_s": 11.816967139999178,
+  "mttr_s": 11.836174184998526,
+  "manual_actions": 0,
+  "rca_correct": true,
+  "false_hypotheses": 0,
+  "first_action_correct": true,
+  "rca_completeness": 0.5,
+  "recidivism": false,
+  "compute_cost_ms": 4650.82,
+  "token_cost": 0,
+  "detected_root_cause": "payment-service",
+  "ground_truth": [
+    "payment.memory_leak",
+    "payment.db_slow",
+    "payment-service.memory_leak",
+    "payment-service.db_slow"
+  ],
+  "actions_taken": [
+    "docker restart payment-service → успешно"
+  ],
+  "errors": [],
+  "detections": [
+    {
+      "event_id": "det-0001",
+      "incident_id": "INC-0001",
+      "severity": "critical",
+      "affected_service": "payment-service"
+    }
+  ],
+  "hypotheses": [
+    {
+      "event_id": "hyp-0002",
+      "incident_id": "INC-0001",
+      "root_cause_label": "payment-service",
+      "confidence": 0.6
+    }
+  ],
+  "action_requests": [
+    {
+      "request_id": "act-0003",
+      "incident_id": "INC-0001",
+      "action_class": "db_slow",
+      "target": "payment-service",
+      "success": true,
+      "actions_taken": [
+        "docker restart payment-service → успешно"
+      ]
+    }
+  ],
+  "usage_total": {
+    "runtime_ms": 4650.820298000326,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "tool_tokens": 0,
+    "external_calls": 0
+  },
+  "tool_calls": [],
+  "ticks": 1,
+  "final_status": "recovered"
+}

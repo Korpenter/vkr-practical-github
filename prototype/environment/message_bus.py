@@ -71,9 +71,10 @@ class MessageBus:
     всех сообщений для аудита и отладки.
     """
 
-    def __init__(self):
+    def __init__(self, warn_on_missing_target: bool = True):
         self._subscribers: dict[str, Agent] = {}  # role.value -> Agent
         self._message_log: list[Message] = []
+        self._warn_on_missing_target = warn_on_missing_target
 
     def register(self, agent: Agent) -> None:
         """Регистрация агента в шине по его роли."""
@@ -95,7 +96,7 @@ class MessageBus:
             agent = self._subscribers.get(target_key)
             if agent:
                 agent.receive(message)
-            else:
+            elif self._warn_on_missing_target:
                 logger.warning(f"[MessageBus] Агент с ролью {target_key} не найден")
         else:
             for agent in self._subscribers.values():

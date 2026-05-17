@@ -1,0 +1,11 @@
+{
+  "scenario_id": "S12",
+  "ground_truth": [
+    "gateway.misconfiguration",
+    "api-gateway.wrong_upstream",
+    "misconfiguration"
+  ],
+  "category": "F",
+  "requires_tools": true,
+  "recovery_criterion": "Корректный UPSTREAM_URL, /health = 200"
+}

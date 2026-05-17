@@ -1,21 +1,16 @@
 # Tool Calls Audit
 
 ## S10
-1. `execute_sql` args={"query": "SELECT pid, usename, state, query, wait_event_type, wait_event FROM pg_stat_activity WHERE wait_event_type = 'Lock';"} success=True
-2. `execute_sql` args={"query": "SELECT pid, application_name, state, wait_event_type, wait_event, left(query, 120) AS query FROM pg_stat_activity WHERE application_name LIKE 'order-service-db-lock%' OR wait_event_type = 'Lock' ORDER BY pid"} success=True
-3. `execute_sql_write` args={"query": "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name = 'order-service-db-lock-blocker'"} success=True
-4. `http_post` args={"url": "http://localhost:8082/inject/reset"} success=True
+1. `execute_sql` args={"query": "SELECT blocked.pid AS blocked_pid, blocking.pid AS blocking_pid, blocked.application_name AS blocked_app, blocking.application_name AS blocking_app, blocked.wait_event_type, blocked.wait_event, left(blocked.query, 120) AS blocked_query, left(blocking.query, 120) AS blocking_query FROM pg_stat_activity blocked JOIN pg_locks bl ON bl.pid = blocked.pid JOIN pg_locks bk ON bk.locktype = bl.locktype AND bk.database IS NOT DISTINCT FROM bl.database AND bk.relation IS NOT DISTINCT FROM bl.relation AND bk.page IS NOT DISTINCT FROM bl.page AND bk.tuple IS NOT DISTINCT FROM bl.tuple AND bk.pid != bl.pid JOIN pg_stat_activity blocking ON blocking.pid = bk.pid WHERE NOT bl.granted ORDER BY blocked.pid LIMIT 20"} success=True
+2. `execute_sql_write` args={"query": "SELECT pg_terminate_backend(blocking.pid) FROM pg_stat_activity blocked JOIN pg_locks bl ON bl.pid = blocked.pid JOIN pg_locks bk ON bk.locktype = bl.locktype AND bk.database IS NOT DISTINCT FROM bl.database AND bk.relation IS NOT DISTINCT FROM bl.relation AND bk.page IS NOT DISTINCT FROM bl.page AND bk.tuple IS NOT DISTINCT FROM bl.tuple AND bk.pid != bl.pid JOIN pg_stat_activity blocking ON blocking.pid = bk.pid WHERE NOT bl.granted LIMIT 1"} success=True
+3. `docker_restart` args={"container": "order-service"} success=True
 
 ## S11
-1. `docker_logs` args={"container": "payment-service", "tail": 50} success=True
-2. `docker_exec` args={"container": "payment-service", "command": "env | grep -E 'DB|AUTH|SECRET|TOKEN'"} success=False
-3. `docker_logs` args={"container": "payment-service", "tail": 80} success=True
-4. `http_post` args={"url": "http://localhost:8083/inject/reset"} success=True
+1. `docker_logs` args={"container": "payment-service", "tail": 80} success=True
+2. `docker_restart` args={"container": "payment-service"} success=True
 
 ## S12
-1. `docker_exec` args={"container": "api-gateway", "command": "env | grep ORDER_SERVICE"} success=True
-2. `docker_logs` args={"container": "api-gateway", "tail": 50} success=True
-3. `docker_exec` args={"container": "api-gateway", "command": "printenv USER_SERVICE_URL; printenv ORDER_SERVICE_URL"} success=True
-4. `docker_logs` args={"container": "api-gateway", "tail": 80} success=True
-5. `http_post` args={"url": "http://localhost:8080/inject/reset"} success=True
+1. `docker_exec` args={"container": "api-gateway", "command": "printenv | grep -iE 'SERVICE|URL|UPSTREAM|HOST|PORT'"} success=True
+2. `docker_logs` args={"container": "api-gateway", "tail": 80} success=True
+3. `docker_restart` args={"container": "api-gateway"} success=True
 

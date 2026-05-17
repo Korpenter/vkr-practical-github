@@ -1,0 +1,11 @@
+{
+  "scenario_id": "S9",
+  "ground_truth": [
+    "order.connection_leak",
+    "order-service.connection_leak",
+    "connection_leak"
+  ],
+  "category": "E",
+  "requires_tools": false,
+  "recovery_criterion": "leaked_connections = 0, /health/db.active_connections в норме"
+}

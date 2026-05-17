@@ -215,6 +215,16 @@ def metrics():
 
 @app.route("/inject/memory_leak", methods=["POST"])
 def inject_leak():
+    try:
+        initial_mb = int(_parse_float_arg("initial_mb", 0.0, 0.0, 256.0))
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    if initial_mb > len(_leak_store):
+        for _ in range(initial_mb - len(_leak_store)):
+            _leak_store.append(bytearray(1024 * 1024))
+        MEMORY_LEAK_MB.set(len(_leak_store))
+
     if not _leak_flag.is_set():
         _leak_flag.set()
         t = threading.Thread(target=_leak_loop, daemon=True)

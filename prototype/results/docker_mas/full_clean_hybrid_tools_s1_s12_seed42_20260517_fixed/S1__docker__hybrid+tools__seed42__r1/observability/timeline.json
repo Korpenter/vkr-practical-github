@@ -1,0 +1,114 @@
+[
+  {
+    "tick": 1,
+    "relative_time_s": 34.57378615299967,
+    "telemetry": [
+      {
+        "service": "api-gateway",
+        "status": "healthy",
+        "cpu_usage": 0.01,
+        "memory_usage": 0.0,
+        "memory_usage_mb": 0.0,
+        "error_rate": 0.0,
+        "latency_ms": 0.0,
+        "health_ok": true,
+        "db_ok": null,
+        "upstream_durations": {}
+      },
+      {
+        "service": "user-service",
+        "status": "healthy",
+        "cpu_usage": 0.0,
+        "memory_usage": 0.0,
+        "memory_usage_mb": 0.0,
+        "error_rate": 0.0,
+        "latency_ms": 0.0,
+        "health_ok": true,
+        "db_ok": null,
+        "upstream_durations": {}
+      },
+      {
+        "service": "order-service",
+        "status": "degraded",
+        "cpu_usage": 0.0,
+        "memory_usage": 0.0,
+        "memory_usage_mb": 0.0,
+        "error_rate": 0.0,
+        "latency_ms": 0.0,
+        "health_ok": false,
+        "db_ok": false,
+        "upstream_durations": {}
+      },
+      {
+        "service": "payment-service",
+        "status": "degraded",
+        "cpu_usage": 0.0,
+        "memory_usage": 0.15,
+        "memory_usage_mb": 23.61,
+        "error_rate": 0.0,
+        "latency_ms": 0.0,
+        "health_ok": false,
+        "db_ok": false,
+        "upstream_durations": {}
+      }
+    ],
+    "step_output": {
+      "detections": [
+        {
+          "event_id": "det-0001",
+          "incident_id": "INC-0001",
+          "severity": "critical",
+          "affected_service": "order-service"
+        },
+        {
+          "event_id": "det-0002",
+          "incident_id": "INC-0002",
+          "severity": "critical",
+          "affected_service": "payment-service"
+        }
+      ],
+      "hypotheses": [
+        {
+          "event_id": "hyp-0003",
+          "incident_id": "INC-0001",
+          "root_cause_label": "db-primary",
+          "confidence": 0.9
+        },
+        {
+          "event_id": "hyp-0007",
+          "incident_id": "INC-0002",
+          "root_cause_label": "db-primary",
+          "confidence": 0.9
+        }
+      ],
+      "action_requests": [
+        {
+          "request_id": "act-0004",
+          "incident_id": "INC-0001",
+          "action_class": "db_crash",
+          "target": "db-primary",
+          "success": true,
+          "actions_taken": [
+            "docker start db-primary → успешно"
+          ]
+        },
+        {
+          "request_id": "act-0008",
+          "incident_id": "INC-0002",
+          "action_class": "db_crash",
+          "target": "db-primary",
+          "success": true,
+          "actions_taken": [
+            "docker start db-primary → успешно"
+          ]
+        }
+      ],
+      "usage_delta": {
+        "runtime_ms": 3406.3661100008176,
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "adapter_state": "running"
+    }
+  }
+]

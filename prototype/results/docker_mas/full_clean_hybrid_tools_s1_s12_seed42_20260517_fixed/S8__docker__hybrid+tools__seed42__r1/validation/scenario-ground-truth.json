@@ -1,0 +1,11 @@
+{
+  "scenario_id": "S8",
+  "ground_truth": [
+    "db.disk_full",
+    "order-service.disk_fill",
+    "disk_full"
+  ],
+  "category": "E",
+  "requires_tools": false,
+  "recovery_criterion": "disk_fill очищен, /health/db = ok"
+}

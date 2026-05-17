@@ -1,0 +1,159 @@
+[
+  {
+    "msg_type": "anomaly_detected",
+    "sender_id": "monitor-agent-01",
+    "target_role": "diagnostics",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "service": "api-gateway",
+      "anomalies": [
+        {
+          "metric": "error_rate",
+          "value": 1.0,
+          "threshold": 0.05,
+          "method": "threshold"
+        },
+        {
+          "metric": "latency_ms",
+          "value": 9975.0,
+          "threshold": 500.0,
+          "method": "threshold"
+        },
+        {
+          "metric": "upstream_error_rate",
+          "value": 1.0,
+          "threshold": 0,
+          "method": "symptom_gauge"
+        },
+        {
+          "metric": "upstream_duration_order-service",
+          "value": 9975.0,
+          "threshold": 2000,
+          "method": "upstream_latency"
+        }
+      ],
+      "telemetry_snapshot": {
+        "service": "api-gateway",
+        "status": "degraded",
+        "cpu_usage": 0.01,
+        "memory_usage": 0.0,
+        "memory_usage_mb": 0.0,
+        "error_rate": 1.0,
+        "latency_ms": 9975.0,
+        "health_ok": true,
+        "db_ok": null,
+        "upstream_durations": {
+          "order-service": 9975.0
+        },
+        "upstream_error_rate": 1.0
+      },
+      "severity": "critical"
+    }
+  },
+  {
+    "msg_type": "root_cause_found",
+    "sender_id": "hybrid-tool-required-inference",
+    "target_role": "response",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "root_cause": {
+        "root_service": "api-gateway",
+        "confidence": 0.9,
+        "failure_type": "upstream_resolution_error",
+        "reason": "Observable tool-required metric pattern"
+      },
+      "recommendation": "TOOLS_REQUIRED",
+      "ai_enhanced": false
+    }
+  },
+  {
+    "msg_type": "remediation_failed",
+    "sender_id": "response-agent-01",
+    "target_role": "validation",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "root_service": "api-gateway",
+      "action": "upstream_resolution_error",
+      "actions_taken": [
+        "Требуется MCP-ремедиация: MCP-план: docker_exec, docker_logs, docker_restart api-gateway"
+      ],
+      "success": false,
+      "diagnosis": {
+        "root_cause": {
+          "root_service": "api-gateway",
+          "confidence": 0.9,
+          "failure_type": "upstream_resolution_error",
+          "reason": "Observable tool-required metric pattern"
+        },
+        "recommendation": "TOOLS_REQUIRED",
+        "ai_enhanced": false
+      }
+    }
+  },
+  {
+    "msg_type": "validation_failed",
+    "sender_id": "validation-agent-01",
+    "target_role": "response",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "validation_passed": false,
+      "checks": [],
+      "error": "Ремедиация завершилась ошибкой",
+      "remediation_data": {
+        "root_service": "api-gateway",
+        "action": "upstream_resolution_error",
+        "actions_taken": [
+          "Требуется MCP-ремедиация: MCP-план: docker_exec, docker_logs, docker_restart api-gateway"
+        ],
+        "success": false,
+        "diagnosis": {
+          "root_cause": {
+            "root_service": "api-gateway",
+            "confidence": 0.9,
+            "failure_type": "upstream_resolution_error",
+            "reason": "Observable tool-required metric pattern"
+          },
+          "recommendation": "TOOLS_REQUIRED",
+          "ai_enhanced": false
+        }
+      }
+    }
+  },
+  {
+    "msg_type": "escalation",
+    "sender_id": "response-agent-01",
+    "target_role": "reporting",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "reason": "Автоматическая ремедиация не дала результата",
+      "original_data": {
+        "validation_passed": false,
+        "checks": [],
+        "error": "Ремедиация завершилась ошибкой",
+        "remediation_data": {
+          "root_service": "api-gateway",
+          "action": "upstream_resolution_error",
+          "actions_taken": [
+            "Требуется MCP-ремедиация: MCP-план: docker_exec, docker_logs, docker_restart api-gateway"
+          ],
+          "success": false,
+          "diagnosis": {
+            "root_cause": {
+              "root_service": "api-gateway",
+              "confidence": 0.9,
+              "failure_type": "upstream_resolution_error",
+              "reason": "Observable tool-required metric pattern"
+            },
+            "recommendation": "TOOLS_REQUIRED",
+            "ai_enhanced": false
+          }
+        }
+      }
+    }
+  }
+]

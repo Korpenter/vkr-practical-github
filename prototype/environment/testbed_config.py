@@ -52,7 +52,7 @@ class ServiceEndpoint:
 @dataclass
 class RemediationAction:
     """Описание ремедиационного действия."""
-    action_type: str  # "http_reset", "docker_restart", "docker_start", "sql", "tools_required"
+    action_type: str  # "docker_restart", "docker_start", "tools_required"
     target_service: str
     url: str | None = None
     command: str | None = None
@@ -138,66 +138,87 @@ REMEDIATION_MAP: dict[str, RemediationAction] = {
         description="Запуск остановленного контейнера БД",
     ),
     "db_slow": RemediationAction(
-        action_type="http_reset",
+        action_type="docker_restart",
         target_service="payment-service",
-        url="http://localhost:8083/inject/reset",
-        description="Сброс инжекции db_slow на payment-service",
+        command="docker restart payment-service",
+        description="Перезапуск payment-service для сброса db_slow state",
     ),
     "error_rate": RemediationAction(
-        action_type="http_reset",
+        action_type="docker_restart",
         target_service="payment-service",
-        url="http://localhost:8083/inject/reset",
-        description="Сброс инжекции error_rate на payment-service",
+        command="docker restart payment-service",
+        description="Перезапуск payment-service для сброса error_rate state",
     ),
     "slow_upstream": RemediationAction(
-        action_type="http_reset",
+        action_type="docker_restart",
         target_service="user-service",
-        url="http://localhost:8081/inject/reset",
-        description="Сброс инжекции slow на user-service",
+        command="docker restart user-service",
+        description="Перезапуск user-service для сброса slow state",
     ),
     "memory_leak": RemediationAction(
-        action_type="http_reset",
+        action_type="docker_restart",
         target_service="payment-service",
-        url="http://localhost:8083/inject/reset",
-        description="Сброс инжекции memory_leak на payment-service",
+        command="docker restart payment-service",
+        description="Перезапуск payment-service для очистки memory leak state",
+    ),
+    "memory_leak+db_slow": RemediationAction(
+        action_type="docker_restart",
+        target_service="payment-service",
+        command="docker restart payment-service",
+        description="Перезапуск payment-service для составного отказа memory_leak+db_slow",
     ),
     "cpu_spike": RemediationAction(
-        action_type="http_reset",
+        action_type="docker_restart",
         target_service="api-gateway",
-        url="http://localhost:8080/inject/reset",
-        description="Сброс инжекции cpu_spike на api-gateway",
+        command="docker restart api-gateway",
+        description="Перезапуск api-gateway для остановки cpu_spike threads",
     ),
     "disk_full": RemediationAction(
-        action_type="http_reset",
+        action_type="docker_restart",
         target_service="order-service",
-        url="http://localhost:8082/inject/reset",
-        description="Сброс инжекции disk_fill (TRUNCATE junk_data) на order-service",
+        command="docker restart order-service",
+        description="Перезапуск order-service для сброса disk_fill indicator",
     ),
     "connection_leak": RemediationAction(
-        action_type="http_reset",
+        action_type="docker_restart",
         target_service="order-service",
-        url="http://localhost:8082/inject/reset",
-        description="Сброс инжекции connection_leak на order-service",
+        command="docker restart order-service",
+        description="Перезапуск order-service для закрытия leaked DB connections",
     ),
     "db_lock": RemediationAction(
         action_type="tools_required",
-        target_service="db-primary",
-        command="SELECT pg_terminate_backend(blocking_pid) FROM pg_locks ...",
-        description="Устранение lock contention через pg_terminate_backend",
+        target_service="order-service",
+        description="MCP-план: execute_sql, execute_sql_write, docker_restart order-service",
+        requires_tools=True,
+    ),
+    "db_lock_contention": RemediationAction(
+        action_type="tools_required",
+        target_service="order-service",
+        description="MCP-план: execute_sql, execute_sql_write, docker_restart order-service",
         requires_tools=True,
     ),
     "auth_config_error": RemediationAction(
         action_type="tools_required",
         target_service="payment-service",
-        command="docker logs payment-service → найти auth error → fix config",
-        description="Исправление ошибки конфигурации аутентификации",
+        description="MCP-план: docker_logs, docker_restart payment-service",
+        requires_tools=True,
+    ),
+    "auth_or_config_error": RemediationAction(
+        action_type="tools_required",
+        target_service="payment-service",
+        description="MCP-план: docker_logs, docker_restart payment-service",
         requires_tools=True,
     ),
     "misconfiguration": RemediationAction(
         action_type="tools_required",
         target_service="api-gateway",
-        command="docker exec api-gateway env | grep UPSTREAM → fix env → restart",
-        description="Исправление неверного UPSTREAM_URL",
+        description="MCP-план: docker_exec, docker_logs, docker_restart api-gateway",
+        requires_tools=True,
+    ),
+    "upstream_resolution_error": RemediationAction(
+        action_type="tools_required",
+        target_service="api-gateway",
+        description="MCP-план: docker_exec, docker_logs, docker_restart api-gateway",
         requires_tools=True,
     ),
 }
@@ -244,6 +265,7 @@ SCENARIO_CATALOG: dict[str, ScenarioConfig] = {
         },
         ground_truth=["payment.error_injection", "payment-service.error_rate", "error_rate"],
         recovery_criterion="error_rate = 0, /health = 200",
+        requires_load_generator=True,
     ),
     "S4": ScenarioConfig(
         scenario_id="S4",
@@ -267,6 +289,7 @@ SCENARIO_CATALOG: dict[str, ScenarioConfig] = {
             "type": "http_inject",
             "target": "payment-service",
             "endpoint": "http://localhost:8083/inject/memory_leak",
+            "params": {"initial_mb": 96},
         },
         ground_truth=["payment.memory_leak", "payment-service.memory_leak", "memory_leak"],
         recovery_criterion="memory_usage в норме, /health = 200",
@@ -281,6 +304,7 @@ SCENARIO_CATALOG: dict[str, ScenarioConfig] = {
                 {
                     "target": "payment-service",
                     "endpoint": "http://localhost:8083/inject/memory_leak",
+                    "params": {"initial_mb": 24},
                 },
                 {
                     "target": "payment-service",
@@ -318,6 +342,7 @@ SCENARIO_CATALOG: dict[str, ScenarioConfig] = {
             "target": "order-service",
             "endpoint": "http://localhost:8082/inject/disk_fill",
             "params": {"size_mb": 400},
+            "timeout": 60,
         },
         ground_truth=["db.disk_full", "order-service.disk_fill", "disk_full"],
         recovery_criterion="disk_fill очищен, /health/db = ok",
@@ -333,6 +358,7 @@ SCENARIO_CATALOG: dict[str, ScenarioConfig] = {
         },
         ground_truth=["order.connection_leak", "order-service.connection_leak", "connection_leak"],
         recovery_criterion="leaked_connections = 0, /health/db.active_connections в норме",
+        requires_load_generator=True,
     ),
     "S10": ScenarioConfig(
         scenario_id="S10",
@@ -359,6 +385,7 @@ SCENARIO_CATALOG: dict[str, ScenarioConfig] = {
         ground_truth=["payment.auth_config_error", "payment-service.auth_failure", "auth_config_error"],
         recovery_criterion="auth ошибки устранены, /health = 200",
         requires_tools=True,
+        requires_load_generator=True,
     ),
     "S12": ScenarioConfig(
         scenario_id="S12",
@@ -372,6 +399,7 @@ SCENARIO_CATALOG: dict[str, ScenarioConfig] = {
         ground_truth=["gateway.misconfiguration", "api-gateway.wrong_upstream", "misconfiguration"],
         recovery_criterion="Корректный UPSTREAM_URL, /health = 200",
         requires_tools=True,
+        requires_load_generator=True,
     ),
 }
 

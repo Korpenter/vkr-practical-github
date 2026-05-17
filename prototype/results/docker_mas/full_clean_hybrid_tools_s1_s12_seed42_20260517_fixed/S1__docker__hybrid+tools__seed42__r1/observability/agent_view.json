@@ -1,0 +1,50 @@
+[
+  {
+    "service": "api-gateway",
+    "status": "healthy",
+    "cpu_usage": 0.01,
+    "memory_usage": 0.0,
+    "memory_usage_mb": 0.0,
+    "error_rate": 0.0,
+    "latency_ms": 0.0,
+    "health_ok": true,
+    "db_ok": null,
+    "upstream_durations": {}
+  },
+  {
+    "service": "user-service",
+    "status": "healthy",
+    "cpu_usage": 0.0,
+    "memory_usage": 0.0,
+    "memory_usage_mb": 0.0,
+    "error_rate": 0.0,
+    "latency_ms": 0.0,
+    "health_ok": true,
+    "db_ok": null,
+    "upstream_durations": {}
+  },
+  {
+    "service": "order-service",
+    "status": "degraded",
+    "cpu_usage": 0.0,
+    "memory_usage": 0.0,
+    "memory_usage_mb": 0.0,
+    "error_rate": 0.0,
+    "latency_ms": 0.0,
+    "health_ok": false,
+    "db_ok": false,
+    "upstream_durations": {}
+  },
+  {
+    "service": "payment-service",
+    "status": "degraded",
+    "cpu_usage": 0.0,
+    "memory_usage": 0.15,
+    "memory_usage_mb": 23.61,
+    "error_rate": 0.0,
+    "latency_ms": 0.0,
+    "health_ok": false,
+    "db_ok": false,
+    "upstream_durations": {}
+  }
+]

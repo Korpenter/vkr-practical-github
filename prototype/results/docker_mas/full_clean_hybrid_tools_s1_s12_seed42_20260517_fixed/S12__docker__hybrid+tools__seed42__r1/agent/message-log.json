@@ -1,0 +1,439 @@
+[
+  {
+    "msg_type": "anomaly_detected",
+    "sender_id": "monitor-agent-01",
+    "target_role": "diagnostics",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "service": "api-gateway",
+      "anomalies": [
+        {
+          "metric": "error_rate",
+          "value": 1.0,
+          "threshold": 0.05,
+          "method": "threshold"
+        },
+        {
+          "metric": "latency_ms",
+          "value": 9975.0,
+          "threshold": 500.0,
+          "method": "threshold"
+        },
+        {
+          "metric": "upstream_error_rate",
+          "value": 1.0,
+          "threshold": 0,
+          "method": "symptom_gauge"
+        },
+        {
+          "metric": "upstream_duration_order-service",
+          "value": 9975.0,
+          "threshold": 2000,
+          "method": "upstream_latency"
+        }
+      ],
+      "telemetry_snapshot": {
+        "service": "api-gateway",
+        "status": "degraded",
+        "cpu_usage": 0.02,
+        "memory_usage": 0.0,
+        "memory_usage_mb": 0.0,
+        "error_rate": 1.0,
+        "latency_ms": 9975.0,
+        "health_ok": true,
+        "db_ok": null,
+        "upstream_durations": {
+          "order-service": 9975.0
+        },
+        "upstream_error_rate": 1.0
+      },
+      "severity": "critical"
+    }
+  },
+  {
+    "msg_type": "root_cause_found",
+    "sender_id": "ai-diagnostics-mcp",
+    "target_role": "response",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "root_cause": {
+        "root_service": "api-gateway",
+        "confidence": 1.0,
+        "failure_type": "upstream_resolution_error",
+        "reason": "AI+MCP diagnosis"
+      },
+      "recommendation": "Необходимо исправить конфигурацию api-gateway. Проблема вызвана тем, что приложение пытается использовать некорректный хост 'unresolved-upstream-host' вместо переменной окружения ORDER_SERVICE_URL. Требуется обновить код или конфигурационный файл приложения, чтобы он корректно считывал и использовал переменную ORDER_SERVICE_URL=http://order-service:8082.",
+      "ai_enhanced": true,
+      "tool_calls": [
+        {
+          "tool": "docker_exec",
+          "arguments": {
+            "container": "api-gateway",
+            "command": "printenv | grep -iE 'SERVICE|URL|UPSTREAM|HOST|PORT'"
+          },
+          "result": {
+            "success": true,
+            "result": "HOSTNAME=c04680663f3c\nUSER_SERVICE_URL=http://user-service:8081\nORDER_SERVICE_URL=http://order-service:8082\n",
+            "error": null
+          }
+        },
+        {
+          "tool": "docker_logs",
+          "arguments": {
+            "container": "api-gateway",
+            "tail": 80
+          },
+          "result": {
+            "success": true,
+            "result": "ax retries exceeded with url: /orders (Caused by NameResolutionError(\"HTTPConnection(host='unresolved-upstream-host', port=65535): Failed to resolve 'unresolved-upstream-host' ([Errno -3] Temporary failure in name resolution)\"))\n[api-gateway] UPSTREAM_CONFIG_ERROR order-service: HTTPConnectionPool(host='unresolved-upstream-host', port=65535): Max retries exceeded with url: /orders (Caused by NameResolutionError(\"HTTPConnection(host='unresolved-upstream-host', port=65535): Failed to resolve 'unresolved-upstream-host' ([Errno -3] Temporary failure in name resolution)\"))\n * Running on all addresses (0.0.0.0)\n * Running on http://127.0.0.1:8080\n * Running on http://172.18.0.13:8080\n\u001b[33mPress CTRL+C to quit\u001b[0m\n172.18.0.4 - - [17/May/2026 17:31:12] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:13] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:16] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:17] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:26] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:26] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:31:27] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:27] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:36] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:36] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:37] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:31:42] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:48] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:48] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:49] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:31:57] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:57] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:57] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:02] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:07] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:07] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:07] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:08] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:32:12] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:12] \"GET /health HTTP/1.1\" 200 -\n\u001b[31m\u001b[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.\u001b[0m\n * Running on all addresses (0.0.0.0)\n * Running on http://127.0.0.1:8080\n * Running on http://172.18.0.13:8080\n\u001b[33mPress CTRL+C to quit\u001b[0m\n172.18.0.1 - - [17/May/2026 17:32:19] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:22] \"GET /health HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:32:27] \"GET /metrics HTTP/1.1\" 200 -\n\u001b[31m\u001b[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.\u001b[0m\n * Running on all addresses (0.0.0.0)\n * Running on http://127.0.0.1:8080\n * Running on http://172.18.0.13:8080\n\u001b[33mPress CTRL+C to quit\u001b[0m\n172.18.0.1 - - [17/May/2026 17:32:33] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:36] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:36] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:36] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:36] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:37] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:32:42] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:46] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:46] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:47] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:56] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:56] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:32:57] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:57] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:33:12] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:33:17] \"\u001b[35m\u001b[1mPOST /api/orders HTTP/1.1\u001b[0m\" 502 -\n172.18.0.1 - - [17/May/2026 17:33:25] \"\u001b[35m\u001b[1mPOST /api/orders HTTP/1.1\u001b[0m\" 502 -\n172.18.0.4 - - [17/May/2026 17:33:28] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:33:33] \"\u001b[35m\u001b[1mPOST /api/orders HTTP/1.1\u001b[0m\" 502 -\n172.18.0.1 - - [17/May/2026 17:33:41] \"\u001b[35m\u001b[1mPOST /api/orders HTTP/1.1\u001b[0m\" 502 -\n172.18.0.4 - - [17/May/2026 17:33:43] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:33:49] \"\u001b[35m\u001b[1mPOST /api/orders HTTP/1.1\u001b[0m\" 502 -\n172.18.0.1 - - [17/May/2026 17:33:49] \"GET /health HTTP/1.1\" 200 -\n",
+            "error": null
+          }
+        },
+        {
+          "tool": "docker_restart",
+          "arguments": {
+            "container": "api-gateway"
+          },
+          "result": {
+            "success": true,
+            "result": "api-gateway",
+            "error": null
+          }
+        }
+      ],
+      "mcp_recovery_applied": true
+    }
+  },
+  {
+    "msg_type": "remediation_applied",
+    "sender_id": "mcp-response-policy",
+    "target_role": "validation",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "root_service": "api-gateway",
+      "action": "upstream_resolution_error",
+      "actions_taken": [
+        "MCP docker_exec api-gateway → успешно",
+        "MCP docker_logs api-gateway → успешно",
+        "MCP docker restart api-gateway → успешно"
+      ],
+      "success": true,
+      "diagnosis": {
+        "root_cause": {
+          "root_service": "api-gateway",
+          "confidence": 1.0,
+          "failure_type": "upstream_resolution_error",
+          "reason": "AI+MCP diagnosis"
+        },
+        "recommendation": "Необходимо исправить конфигурацию api-gateway. Проблема вызвана тем, что приложение пытается использовать некорректный хост 'unresolved-upstream-host' вместо переменной окружения ORDER_SERVICE_URL. Требуется обновить код или конфигурационный файл приложения, чтобы он корректно считывал и использовал переменную ORDER_SERVICE_URL=http://order-service:8082.",
+        "ai_enhanced": true,
+        "tool_calls": [
+          {
+            "tool": "docker_exec",
+            "arguments": {
+              "container": "api-gateway",
+              "command": "printenv | grep -iE 'SERVICE|URL|UPSTREAM|HOST|PORT'"
+            },
+            "result": {
+              "success": true,
+              "result": "HOSTNAME=c04680663f3c\nUSER_SERVICE_URL=http://user-service:8081\nORDER_SERVICE_URL=http://order-service:8082\n",
+              "error": null
+            }
+          },
+          {
+            "tool": "docker_logs",
+            "arguments": {
+              "container": "api-gateway",
+              "tail": 80
+            },
+            "result": {
+              "success": true,
+              "result": "ax retries exceeded with url: /orders (Caused by NameResolutionError(\"HTTPConnection(host='unresolved-upstream-host', port=65535): Failed to resolve 'unresolved-upstream-host' ([Errno -3] Temporary failure in name resolution)\"))\n[api-gateway] UPSTREAM_CONFIG_ERROR order-service: HTTPConnectionPool(host='unresolved-upstream-host', port=65535): Max retries exceeded with url: /orders (Caused by NameResolutionError(\"HTTPConnection(host='unresolved-upstream-host', port=65535): Failed to resolve 'unresolved-upstream-host' ([Errno -3] Temporary failure in name resolution)\"))\n * Running on all addresses (0.0.0.0)\n * Running on http://127.0.0.1:8080\n * Running on http://172.18.0.13:8080\n\u001b[33mPress CTRL+C to quit\u001b[0m\n172.18.0.4 - - [17/May/2026 17:31:12] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:13] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:16] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:17] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:26] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:26] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:31:27] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:27] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:36] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:36] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:37] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:31:42] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:48] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:48] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:49] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:31:57] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:57] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:57] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:02] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:07] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:07] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:07] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:08] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:32:12] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:12] \"GET /health HTTP/1.1\" 200 -\n\u001b[31m\u001b[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.\u001b[0m\n * Running on all addresses (0.0.0.0)\n * Running on http://127.0.0.1:8080\n * Running on http://172.18.0.13:8080\n\u001b[33mPress CTRL+C to quit\u001b[0m\n172.18.0.1 - - [17/May/2026 17:32:19] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:22] \"GET /health HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:32:27] \"GET /metrics HTTP/1.1\" 200 -\n\u001b[31m\u001b[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.\u001b[0m\n * Running on all addresses (0.0.0.0)\n * Running on http://127.0.0.1:8080\n * Running on http://172.18.0.13:8080\n\u001b[33mPress CTRL+C to quit\u001b[0m\n172.18.0.1 - - [17/May/2026 17:32:33] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:36] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:36] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:36] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:36] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:37] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:32:42] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:46] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:46] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:47] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:56] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:56] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:32:57] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:57] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:33:12] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:33:17] \"\u001b[35m\u001b[1mPOST /api/orders HTTP/1.1\u001b[0m\" 502 -\n172.18.0.1 - - [17/May/2026 17:33:25] \"\u001b[35m\u001b[1mPOST /api/orders HTTP/1.1\u001b[0m\" 502 -\n172.18.0.4 - - [17/May/2026 17:33:28] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:33:33] \"\u001b[35m\u001b[1mPOST /api/orders HTTP/1.1\u001b[0m\" 502 -\n172.18.0.1 - - [17/May/2026 17:33:41] \"\u001b[35m\u001b[1mPOST /api/orders HTTP/1.1\u001b[0m\" 502 -\n172.18.0.4 - - [17/May/2026 17:33:43] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:33:49] \"\u001b[35m\u001b[1mPOST /api/orders HTTP/1.1\u001b[0m\" 502 -\n172.18.0.1 - - [17/May/2026 17:33:49] \"GET /health HTTP/1.1\" 200 -\n",
+              "error": null
+            }
+          },
+          {
+            "tool": "docker_restart",
+            "arguments": {
+              "container": "api-gateway"
+            },
+            "result": {
+              "success": true,
+              "result": "api-gateway",
+              "error": null
+            }
+          }
+        ],
+        "mcp_recovery_applied": true
+      },
+      "tool_calls": [
+        {
+          "tool": "docker_exec",
+          "arguments": {
+            "container": "api-gateway",
+            "command": "printenv | grep -iE 'SERVICE|URL|UPSTREAM|HOST|PORT'"
+          },
+          "result": {
+            "success": true,
+            "result": "HOSTNAME=c04680663f3c\nUSER_SERVICE_URL=http://user-service:8081\nORDER_SERVICE_URL=http://order-service:8082\n",
+            "error": null
+          }
+        },
+        {
+          "tool": "docker_logs",
+          "arguments": {
+            "container": "api-gateway",
+            "tail": 80
+          },
+          "result": {
+            "success": true,
+            "result": "ax retries exceeded with url: /orders (Caused by NameResolutionError(\"HTTPConnection(host='unresolved-upstream-host', port=65535): Failed to resolve 'unresolved-upstream-host' ([Errno -3] Temporary failure in name resolution)\"))\n[api-gateway] UPSTREAM_CONFIG_ERROR order-service: HTTPConnectionPool(host='unresolved-upstream-host', port=65535): Max retries exceeded with url: /orders (Caused by NameResolutionError(\"HTTPConnection(host='unresolved-upstream-host', port=65535): Failed to resolve 'unresolved-upstream-host' ([Errno -3] Temporary failure in name resolution)\"))\n * Running on all addresses (0.0.0.0)\n * Running on http://127.0.0.1:8080\n * Running on http://172.18.0.13:8080\n\u001b[33mPress CTRL+C to quit\u001b[0m\n172.18.0.4 - - [17/May/2026 17:31:12] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:13] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:16] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:17] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:26] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:26] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:31:27] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:27] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:36] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:36] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:37] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:31:42] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:48] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:48] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:49] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:31:57] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:57] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:57] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:02] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:07] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:07] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:07] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:08] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:32:12] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:12] \"GET /health HTTP/1.1\" 200 -\n\u001b[31m\u001b[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.\u001b[0m\n * Running on all addresses (0.0.0.0)\n * Running on http://127.0.0.1:8080\n * Running on http://172.18.0.13:8080\n\u001b[33mPress CTRL+C to quit\u001b[0m\n172.18.0.1 - - [17/May/2026 17:32:19] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:22] \"GET /health HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:32:27] \"GET /metrics HTTP/1.1\" 200 -\n\u001b[31m\u001b[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.\u001b[0m\n * Running on all addresses (0.0.0.0)\n * Running on http://127.0.0.1:8080\n * Running on http://172.18.0.13:8080\n\u001b[33mPress CTRL+C to quit\u001b[0m\n172.18.0.1 - - [17/May/2026 17:32:33] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:36] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:36] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:36] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:36] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:37] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:32:42] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:46] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:46] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:47] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:56] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:56] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:32:57] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:57] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:33:12] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:33:17] \"\u001b[35m\u001b[1mPOST /api/orders HTTP/1.1\u001b[0m\" 502 -\n172.18.0.1 - - [17/May/2026 17:33:25] \"\u001b[35m\u001b[1mPOST /api/orders HTTP/1.1\u001b[0m\" 502 -\n172.18.0.4 - - [17/May/2026 17:33:28] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:33:33] \"\u001b[35m\u001b[1mPOST /api/orders HTTP/1.1\u001b[0m\" 502 -\n172.18.0.1 - - [17/May/2026 17:33:41] \"\u001b[35m\u001b[1mPOST /api/orders HTTP/1.1\u001b[0m\" 502 -\n172.18.0.4 - - [17/May/2026 17:33:43] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:33:49] \"\u001b[35m\u001b[1mPOST /api/orders HTTP/1.1\u001b[0m\" 502 -\n172.18.0.1 - - [17/May/2026 17:33:49] \"GET /health HTTP/1.1\" 200 -\n",
+            "error": null
+          }
+        },
+        {
+          "tool": "docker_restart",
+          "arguments": {
+            "container": "api-gateway"
+          },
+          "result": {
+            "success": true,
+            "result": "api-gateway",
+            "error": null
+          }
+        }
+      ]
+    }
+  },
+  {
+    "msg_type": "validation_passed",
+    "sender_id": "validation-agent-01",
+    "target_role": "reporting",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "validation_passed": true,
+      "checks": [
+        {
+          "check": "Health api-gateway",
+          "expected": "200 OK",
+          "actual": "200",
+          "passed": true
+        },
+        {
+          "check": "Health user-service",
+          "expected": "200 OK",
+          "actual": "200",
+          "passed": true
+        },
+        {
+          "check": "Health order-service",
+          "expected": "200 OK",
+          "actual": "200",
+          "passed": true
+        },
+        {
+          "check": "DB Health order-service",
+          "expected": "db_up: true",
+          "actual": "db_up: True",
+          "passed": true
+        },
+        {
+          "check": "Health payment-service",
+          "expected": "200 OK",
+          "actual": "200",
+          "passed": true
+        },
+        {
+          "check": "DB Health payment-service",
+          "expected": "db_up: true",
+          "actual": "db_up: True",
+          "passed": true
+        },
+        {
+          "check": "Active faults api-gateway",
+          "expected": "none",
+          "actual": "none",
+          "passed": true
+        }
+      ],
+      "error": "",
+      "remediation_data": {
+        "root_service": "api-gateway",
+        "action": "upstream_resolution_error",
+        "actions_taken": [
+          "MCP docker_exec api-gateway → успешно",
+          "MCP docker_logs api-gateway → успешно",
+          "MCP docker restart api-gateway → успешно"
+        ],
+        "success": true,
+        "diagnosis": {
+          "root_cause": {
+            "root_service": "api-gateway",
+            "confidence": 1.0,
+            "failure_type": "upstream_resolution_error",
+            "reason": "AI+MCP diagnosis"
+          },
+          "recommendation": "Необходимо исправить конфигурацию api-gateway. Проблема вызвана тем, что приложение пытается использовать некорректный хост 'unresolved-upstream-host' вместо переменной окружения ORDER_SERVICE_URL. Требуется обновить код или конфигурационный файл приложения, чтобы он корректно считывал и использовал переменную ORDER_SERVICE_URL=http://order-service:8082.",
+          "ai_enhanced": true,
+          "tool_calls": [
+            {
+              "tool": "docker_exec",
+              "arguments": {
+                "container": "api-gateway",
+                "command": "printenv | grep -iE 'SERVICE|URL|UPSTREAM|HOST|PORT'"
+              },
+              "result": {
+                "success": true,
+                "result": "HOSTNAME=c04680663f3c\nUSER_SERVICE_URL=http://user-service:8081\nORDER_SERVICE_URL=http://order-service:8082\n",
+                "error": null
+              }
+            },
+            {
+              "tool": "docker_logs",
+              "arguments": {
+                "container": "api-gateway",
+                "tail": 80
+              },
+              "result": {
+                "success": true,
+                "result": "ax retries exceeded with url: /orders (Caused by NameResolutionError(\"HTTPConnection(host='unresolved-upstream-host', port=65535): Failed to resolve 'unresolved-upstream-host' ([Errno -3] Temporary failure in name resolution)\"))\n[api-gateway] UPSTREAM_CONFIG_ERROR order-service: HTTPConnectionPool(host='unresolved-upstream-host', port=65535): Max retries exceeded with url: /orders (Caused by NameResolutionError(\"HTTPConnection(host='unresolved-upstream-host', port=65535): Failed to resolve 'unresolved-upstream-host' ([Errno -3] Temporary failure in name resolution)\"))\n * Running on all addresses (0.0.0.0)\n * Running on http://127.0.0.1:8080\n * Running on http://172.18.0.13:8080\n\u001b[33mPress CTRL+C to quit\u001b[0m\n172.18.0.4 - - [17/May/2026 17:31:12] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:13] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:16] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:17] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:26] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:26] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:31:27] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:27] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:36] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:36] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:37] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:31:42] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:48] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:48] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:49] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:31:57] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:57] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:57] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:02] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:07] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:07] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:07] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:08] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:32:12] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:12] \"GET /health HTTP/1.1\" 200 -\n\u001b[31m\u001b[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.\u001b[0m\n * Running on all addresses (0.0.0.0)\n * Running on http://127.0.0.1:8080\n * Running on http://172.18.0.13:8080\n\u001b[33mPress CTRL+C to quit\u001b[0m\n172.18.0.1 - - [17/May/2026 17:32:19] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:22] \"GET /health HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:32:27] \"GET /metrics HTTP/1.1\" 200 -\n\u001b[31m\u001b[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.\u001b[0m\n * Running on all addresses (0.0.0.0)\n * Running on http://127.0.0.1:8080\n * Running on http://172.18.0.13:8080\n\u001b[33mPress CTRL+C to quit\u001b[0m\n172.18.0.1 - - [17/May/2026 17:32:33] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:36] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:36] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:36] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:36] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:37] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:32:42] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:46] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:46] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:47] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:56] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:56] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:32:57] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:57] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:33:12] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:33:17] \"\u001b[35m\u001b[1mPOST /api/orders HTTP/1.1\u001b[0m\" 502 -\n172.18.0.1 - - [17/May/2026 17:33:25] \"\u001b[35m\u001b[1mPOST /api/orders HTTP/1.1\u001b[0m\" 502 -\n172.18.0.4 - - [17/May/2026 17:33:28] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:33:33] \"\u001b[35m\u001b[1mPOST /api/orders HTTP/1.1\u001b[0m\" 502 -\n172.18.0.1 - - [17/May/2026 17:33:41] \"\u001b[35m\u001b[1mPOST /api/orders HTTP/1.1\u001b[0m\" 502 -\n172.18.0.4 - - [17/May/2026 17:33:43] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:33:49] \"\u001b[35m\u001b[1mPOST /api/orders HTTP/1.1\u001b[0m\" 502 -\n172.18.0.1 - - [17/May/2026 17:33:49] \"GET /health HTTP/1.1\" 200 -\n",
+                "error": null
+              }
+            },
+            {
+              "tool": "docker_restart",
+              "arguments": {
+                "container": "api-gateway"
+              },
+              "result": {
+                "success": true,
+                "result": "api-gateway",
+                "error": null
+              }
+            }
+          ],
+          "mcp_recovery_applied": true
+        },
+        "tool_calls": [
+          {
+            "tool": "docker_exec",
+            "arguments": {
+              "container": "api-gateway",
+              "command": "printenv | grep -iE 'SERVICE|URL|UPSTREAM|HOST|PORT'"
+            },
+            "result": {
+              "success": true,
+              "result": "HOSTNAME=c04680663f3c\nUSER_SERVICE_URL=http://user-service:8081\nORDER_SERVICE_URL=http://order-service:8082\n",
+              "error": null
+            }
+          },
+          {
+            "tool": "docker_logs",
+            "arguments": {
+              "container": "api-gateway",
+              "tail": 80
+            },
+            "result": {
+              "success": true,
+              "result": "ax retries exceeded with url: /orders (Caused by NameResolutionError(\"HTTPConnection(host='unresolved-upstream-host', port=65535): Failed to resolve 'unresolved-upstream-host' ([Errno -3] Temporary failure in name resolution)\"))\n[api-gateway] UPSTREAM_CONFIG_ERROR order-service: HTTPConnectionPool(host='unresolved-upstream-host', port=65535): Max retries exceeded with url: /orders (Caused by NameResolutionError(\"HTTPConnection(host='unresolved-upstream-host', port=65535): Failed to resolve 'unresolved-upstream-host' ([Errno -3] Temporary failure in name resolution)\"))\n * Running on all addresses (0.0.0.0)\n * Running on http://127.0.0.1:8080\n * Running on http://172.18.0.13:8080\n\u001b[33mPress CTRL+C to quit\u001b[0m\n172.18.0.4 - - [17/May/2026 17:31:12] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:13] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:16] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:16] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:17] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:26] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:26] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:31:27] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:27] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:36] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:36] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:37] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:31:42] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:48] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:48] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:49] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:31:57] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:57] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:31:57] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:02] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:07] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:07] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:07] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:08] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:32:12] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:12] \"GET /health HTTP/1.1\" 200 -\n\u001b[31m\u001b[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.\u001b[0m\n * Running on all addresses (0.0.0.0)\n * Running on http://127.0.0.1:8080\n * Running on http://172.18.0.13:8080\n\u001b[33mPress CTRL+C to quit\u001b[0m\n172.18.0.1 - - [17/May/2026 17:32:19] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:22] \"GET /health HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:32:27] \"GET /metrics HTTP/1.1\" 200 -\n\u001b[31m\u001b[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.\u001b[0m\n * Running on all addresses (0.0.0.0)\n * Running on http://127.0.0.1:8080\n * Running on http://172.18.0.13:8080\n\u001b[33mPress CTRL+C to quit\u001b[0m\n172.18.0.1 - - [17/May/2026 17:32:33] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:36] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:36] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:36] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:36] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:37] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:32:42] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:46] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:46] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:47] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:56] \"GET /health HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:56] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:32:57] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:32:57] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.4 - - [17/May/2026 17:33:12] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:33:17] \"\u001b[35m\u001b[1mPOST /api/orders HTTP/1.1\u001b[0m\" 502 -\n172.18.0.1 - - [17/May/2026 17:33:25] \"\u001b[35m\u001b[1mPOST /api/orders HTTP/1.1\u001b[0m\" 502 -\n172.18.0.4 - - [17/May/2026 17:33:28] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:33:33] \"\u001b[35m\u001b[1mPOST /api/orders HTTP/1.1\u001b[0m\" 502 -\n172.18.0.1 - - [17/May/2026 17:33:41] \"\u001b[35m\u001b[1mPOST /api/orders HTTP/1.1\u001b[0m\" 502 -\n172.18.0.4 - - [17/May/2026 17:33:43] \"GET /metrics HTTP/1.1\" 200 -\n172.18.0.1 - - [17/May/2026 17:33:49] \"\u001b[35m\u001b[1mPOST /api/orders HTTP/1.1\u001b[0m\" 502 -\n172.18.0.1 - - [17/May/2026 17:33:49] \"GET /health HTTP/1.1\" 200 -\n",
+              "error": null
+            }
+          },
+          {
+            "tool": "docker_restart",
+            "arguments": {
+              "container": "api-gateway"
+            },
+            "result": {
+              "success": true,
+              "result": "api-gateway",
+              "error": null
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "msg_type": "incident_closed",
+    "sender_id": "reporting-agent-01",
+    "target_role": null,
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "report": {
+        "incident_id": "INC-0001",
+        "status": "RESOLVED",
+        "root_cause": {
+          "service": "api-gateway",
+          "confidence": 1.0,
+          "description": "AI+MCP diagnosis",
+          "propagation_path": []
+        },
+        "impact": {
+          "affected_services": [],
+          "count": 0
+        },
+        "remediation": {
+          "action": "upstream_resolution_error",
+          "steps": [
+            "MCP docker_exec api-gateway → успешно",
+            "MCP docker_logs api-gateway → успешно",
+            "MCP docker restart api-gateway → успешно"
+          ]
+        },
+        "validation": {
+          "passed": true,
+          "checks": [
+            {
+              "check": "Health api-gateway",
+              "expected": "200 OK",
+              "actual": "200",
+              "passed": true
+            },
+            {
+              "check": "Health user-service",
+              "expected": "200 OK",
+              "actual": "200",
+              "passed": true
+            },
+            {
+              "check": "Health order-service",
+              "expected": "200 OK",
+              "actual": "200",
+              "passed": true
+            },
+            {
+              "check": "DB Health order-service",
+              "expected": "db_up: true",
+              "actual": "db_up: True",
+              "passed": true
+            },
+            {
+              "check": "Health payment-service",
+              "expected": "200 OK",
+              "actual": "200",
+              "passed": true
+            },
+            {
+              "check": "DB Health payment-service",
+              "expected": "db_up: true",
+              "actual": "db_up: True",
+              "passed": true
+            },
+            {
+              "check": "Active faults api-gateway",
+              "expected": "none",
+              "actual": "none",
+              "passed": true
+            }
+          ]
+        }
+      }
+    }
+  }
+]

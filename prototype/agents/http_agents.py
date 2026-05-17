@@ -36,10 +36,13 @@ logger = logging.getLogger(__name__)
 THRESHOLDS = {
     "cpu_usage": 85.0,
     "memory_usage": 90.0,
+    "memory_usage_mb": 100.0,
     "error_rate": 0.05,
     "latency_ms": 500.0,
-    "leaked_connections": 10,
-    "disk_fill_mb": 100.0,
+    "db_lock_waiters": 0,
+    "db_latency_ms": 500.0,
+    "disk_usage_ratio": 0.5,
+    "db_active_connections": 8,
 }
 
 
@@ -153,33 +156,71 @@ class HTTPMonitorAgent(Agent):
                 "method": "threshold",
             })
 
-        # Connection leak
-        leaked = data.get("leaked_connections", 0)
-        if leaked and leaked > THRESHOLDS["leaked_connections"]:
+        mem_mb = data.get("memory_usage_mb", 0)
+        if mem_mb > THRESHOLDS["memory_usage_mb"]:
             anomalies.append({
-                "metric": "leaked_connections",
-                "value": leaked,
-                "threshold": THRESHOLDS["leaked_connections"],
+                "metric": "memory_usage_mb",
+                "value": mem_mb,
+                "threshold": THRESHOLDS["memory_usage_mb"],
                 "method": "threshold",
             })
 
-        # Disk fill
-        disk_mb = data.get("disk_fill_mb", 0)
-        if disk_mb and disk_mb > THRESHOLDS["disk_fill_mb"]:
+        # Connection pool pressure (generic symptom)
+        db_conns = data.get("db_active_connections", 0)
+        if db_conns and db_conns > THRESHOLDS["db_active_connections"]:
             anomalies.append({
-                "metric": "disk_fill_mb",
-                "value": disk_mb,
-                "threshold": THRESHOLDS["disk_fill_mb"],
+                "metric": "db_active_connections",
+                "value": db_conns,
+                "threshold": THRESHOLDS["db_active_connections"],
                 "method": "threshold",
             })
 
-        # Active faults (информационно)
-        if data.get("active_faults"):
+        # Disk pressure (generic symptom)
+        disk_ratio = data.get("disk_usage_ratio", 0)
+        if disk_ratio and disk_ratio > THRESHOLDS["disk_usage_ratio"]:
             anomalies.append({
-                "metric": "active_faults",
-                "value": data["active_faults"],
-                "threshold": "none",
-                "method": "inject_status",
+                "metric": "disk_usage_ratio",
+                "value": disk_ratio,
+                "threshold": THRESHOLDS["disk_usage_ratio"],
+                "method": "threshold",
+            })
+        elif data.get("disk_pressure"):
+            anomalies.append({
+                "metric": "disk_pressure",
+                "value": True,
+                "threshold": False,
+                "method": "flag",
+            })
+
+        # DB lock contention via generic lock-waiter signals
+        db_lock_waiters = data.get("db_lock_waiters", 0) or 0
+        db_wait_events = data.get("db_wait_event_count", 0) or 0
+        if db_lock_waiters > THRESHOLDS["db_lock_waiters"] or db_wait_events > 0:
+            anomalies.append({
+                "metric": "db_lock_waiters",
+                "value": db_lock_waiters + db_wait_events,
+                "threshold": 0,
+                "method": "symptom_gauge",
+            })
+
+        # DB latency (generic symptom, replaces db_slow_delay)
+        db_latency = data.get("db_latency_ms", 0)
+        if db_latency and db_latency > THRESHOLDS["db_latency_ms"]:
+            anomalies.append({
+                "metric": "db_latency_ms",
+                "value": db_latency,
+                "threshold": THRESHOLDS["db_latency_ms"],
+                "method": "threshold",
+            })
+
+        # Upstream error rate (generic symptom)
+        upstream_err = data.get("upstream_error_rate", 0)
+        if upstream_err and upstream_err > 0:
+            anomalies.append({
+                "metric": "upstream_error_rate",
+                "value": upstream_err,
+                "threshold": 0,
+                "method": "symptom_gauge",
             })
 
         # Upstream duration anomaly (для gateway — S4)
@@ -209,7 +250,7 @@ class HTTPMonitorAgent(Agent):
             return "critical"
         if "cpu_usage" in metrics:
             return "high"
-        if "memory_usage" in metrics:
+        if "memory_usage" in metrics or "memory_usage_mb" in metrics:
             return "high"
         if len(anomalies) >= 3:
             return "high"
@@ -262,16 +303,9 @@ class HTTPDiagnosticsAgent(Agent):
             f"(сервис: {service_name}, критичность: {severity})"
         )
 
-        # Явные fault-injection markers из /inject/status локализуют
-        # первопричину в самом сервисе, а не в неизвестных зависимостях.
-        if any(a.get("metric") == "active_faults" for a in anomalies):
-            root_cause = {
-                "root_service": service_name,
-                "confidence": 0.85,
-                "path": [service_name],
-                "reason": f"Явная активная инжекция отказа на {service_name}",
-            }
-        elif any(a.get("metric") == "db_health" for a in anomalies):
+        metrics = {a.get("metric") for a in anomalies}
+
+        if "db_health" in metrics and self._is_shared_db_outage():
             root_cause = {
                 "root_service": "db-primary",
                 "confidence": 0.9,
@@ -382,49 +416,47 @@ class HTTPDiagnosticsAgent(Agent):
             if state.get("status") in ("failed", "degraded")
         ]
 
+    def _is_shared_db_outage(self) -> bool:
+        """Detect a DB-wide outage from agent-visible health only."""
+        db_clients = ("order-service", "payment-service")
+        degraded_clients = [
+            name for name in db_clients
+            if self._system_state.get(name, {}).get("db_ok") is False
+        ]
+        return len(degraded_clients) >= 2
+
     def _classify_failure(
         self, root_service: str, anomalies: list[dict]
     ) -> str:
-        """Классификация типа отказа."""
+        """Classify failure type from generic symptom-level metrics (no oracle)."""
         metrics = {a["metric"] for a in anomalies}
         state = self._system_state.get(root_service, {})
 
-        faults = [str(f).lower() for f in state.get("active_faults", [])]
-        joined_faults = " ".join(faults)
-        if "db_lock" in joined_faults:
-            return "db_lock"
-        if "auth_failure" in joined_faults:
-            return "auth_config_error"
-        if "wrong_upstream" in joined_faults:
-            return "misconfiguration"
-        if "cpu_spike" in joined_faults:
-            return "cpu_spike"
-        if "memory_leak" in joined_faults:
-            return "memory_leak"
-        if "db_slow" in joined_faults:
+        # Classification based on generic symptom fields
+        if "db_lock_waiters" in metrics:
+            return "db_lock_contention"
+        if "upstream_error_rate" in metrics:
+            return "upstream_resolution_error"
+        memory_metric = "memory_usage" in metrics or "memory_usage_mb" in metrics
+        if memory_metric and (
+            "db_latency_ms" in metrics or "db_health" in metrics
+        ):
+            return "memory_leak+db_slow"
+        if "db_latency_ms" in metrics:
             return "db_slow"
-        if "error_rate" in joined_faults:
-            return "error_rate"
-        if "disk_fill" in joined_faults:
-            return "disk_full"
-        if "connection_leak" in joined_faults:
-            return "connection_leak"
-        if "slow" in joined_faults:
-            return "slow_upstream"
-
         if root_service == "db-primary" and ("health" in metrics or "db_health" in metrics):
             return "db_crash"
         if "db_health" in metrics:
-            return "db_crash"
+            return "db_slow"
         if "health" in metrics or state.get("status") == "failed":
             return "crash"
         if "cpu_usage" in metrics:
             return "cpu_spike"
-        if "memory_usage" in metrics:
+        if memory_metric:
             return "memory_leak"
-        if "disk_fill_mb" in metrics:
+        if "disk_usage_ratio" in metrics or "disk_pressure" in metrics:
             return "disk_full"
-        if "leaked_connections" in metrics:
+        if "db_active_connections" in metrics:
             return "connection_leak"
         if any("upstream_duration" in m for m in metrics):
             return "slow_upstream"
@@ -432,22 +464,6 @@ class HTTPDiagnosticsAgent(Agent):
             return "error_rate"
         if any("latency" in m for m in metrics):
             return "db_slow"
-        if "active_faults" in metrics:
-            for f in faults:
-                if "cpu_spike" in str(f):
-                    return "cpu_spike"
-                if "memory_leak" in str(f):
-                    return "memory_leak"
-                if "db_slow" in str(f):
-                    return "db_slow"
-                if "error_rate" in str(f):
-                    return "error_rate"
-                if "slow" in str(f):
-                    return "slow_upstream"
-                if "disk_fill" in str(f):
-                    return "disk_full"
-                if "connection_leak" in str(f):
-                    return "connection_leak"
         return "unknown"
 
     @staticmethod
@@ -457,7 +473,12 @@ class HTTPDiagnosticsAgent(Agent):
         """Рекомендация по ремедиации."""
         remediation = REMEDIATION_MAP.get(failure_type)
         if remediation:
-            strategy = "RESTART" if remediation.action_type in ("docker_restart", "docker_start") else "RESET"
+            if remediation.action_type == "tools_required":
+                strategy = "TOOLS"
+            elif remediation.action_type == "docker_start":
+                strategy = "START"
+            else:
+                strategy = "RESTART"
             return f"{strategy}: {remediation.description}"
 
         # Fallback
@@ -465,16 +486,16 @@ class HTTPDiagnosticsAgent(Agent):
         if "health" in metrics:
             return f"RESTART: перезапустить {root_service}"
         if "cpu_usage" in metrics:
-            return f"RESET: сбросить CPU spike на {root_service}"
-        if "memory_usage" in metrics:
-            return f"RESET: сбросить memory leak на {root_service}"
+            return f"RESTART: перезапустить {root_service}"
+        if "memory_usage" in metrics or "memory_usage_mb" in metrics:
+            return f"RESTART: перезапустить {root_service}"
         if "error_rate" in metrics:
-            return f"RESET: сбросить error injection на {root_service}"
+            return f"RESTART: перезапустить {root_service}"
         return f"INVESTIGATE: расследовать {root_service}"
 
 
 # ============================================================
-# HTTPResponseAgent — ремедиация через HTTP + Docker API
+# HTTPResponseAgent — ремедиация через Docker API
 # ============================================================
 
 class HTTPResponseAgent(Agent):
@@ -482,7 +503,6 @@ class HTTPResponseAgent(Agent):
     Агент реагирования для реального стенда.
 
     Выполняет ремедиацию через:
-    - POST /inject/reset — сброс инжекций
     - docker restart/start — управление контейнерами
     """
 
@@ -498,6 +518,12 @@ class HTTPResponseAgent(Agent):
     def _handle_root_cause(self, message: Message) -> None:
         payload = message.payload
         incident_id = message.incident_id
+        if "mcp_recovery_applied" in payload:
+            logger.info(
+                f"[{self.agent_id}] MCP recovery already handled for {incident_id}"
+            )
+            return
+
         recommendation = payload.get("recommendation", "")
         root_cause = payload.get("root_cause", {})
         root_service = root_cause.get("root_service", "unknown")
@@ -508,7 +534,7 @@ class HTTPResponseAgent(Agent):
             f"{recommendation} (failure_type={failure_type})"
         )
 
-        success, actions_taken = self._execute_remediation(root_service, failure_type)
+        success, actions_taken = self._execute_remediation(root_service, failure_type, payload)
 
         # Отправляем на валидацию
         result_msg = Message(
@@ -527,54 +553,26 @@ class HTTPResponseAgent(Agent):
         self.send(result_msg)
 
     def _execute_remediation(
-        self, root_service: str, failure_type: str
+        self, root_service: str, failure_type: str, diagnosis: dict | None = None
     ) -> tuple[bool, list[str]]:
         """Выполнение реального ремедиационного действия."""
         actions: list[str] = []
+        diagnosis = diagnosis or {}
 
         remediation = REMEDIATION_MAP.get(failure_type)
         if not remediation:
-            # Fallback: попробовать reset на целевом сервисе
-            return self._try_reset_service(root_service, actions)
+            return self._docker_restart_service(root_service, actions)
 
         if remediation.requires_tools:
-            actions.append(f"Требуется инструментальный доступ: {remediation.description}")
+            actions.append(f"Требуется MCP-ремедиация: {remediation.description}")
             return False, actions
 
-        if remediation.action_type == "http_reset":
-            return self._http_reset(remediation, actions)
-        elif remediation.action_type == "docker_restart":
+        if remediation.action_type == "docker_restart":
             return self._docker_restart(remediation, actions)
         elif remediation.action_type == "docker_start":
             return self._docker_start(remediation, actions)
         else:
             actions.append(f"Неизвестный тип действия: {remediation.action_type}")
-            return False, actions
-
-    def _http_reset(
-        self, remediation: RemediationAction, actions: list[str]
-    ) -> tuple[bool, list[str]]:
-        """POST /inject/reset на целевой сервис."""
-        url = remediation.url
-        if not url:
-            # Construct from service config
-            endpoint = SERVICES.get(remediation.target_service)
-            if endpoint:
-                url = endpoint.inject_reset_url
-            else:
-                actions.append(f"Сервис {remediation.target_service} не найден в конфиге")
-                return False, actions
-
-        try:
-            resp = requests.post(url, timeout=10)
-            ok = resp.status_code == 200
-            actions.append(
-                f"POST {url} → {resp.status_code}: "
-                f"{'успешно' if ok else 'ошибка'}"
-            )
-            return ok, actions
-        except requests.RequestException as exc:
-            actions.append(f"HTTP ошибка при reset: {exc}")
             return False, actions
 
     def _docker_restart(
@@ -619,23 +617,19 @@ class HTTPResponseAgent(Agent):
             actions.append(f"docker start {container_name} → timeout")
             return False, actions
 
-    def _try_reset_service(
+    def _docker_restart_service(
         self, service_name: str, actions: list[str]
     ) -> tuple[bool, list[str]]:
-        """Fallback: POST /inject/reset на сервис."""
-        endpoint = SERVICES.get(service_name)
-        if not endpoint:
-            actions.append(f"Сервис {service_name} не найден")
+        """Fallback: restart a known service container."""
+        if service_name not in SERVICES or service_name == "db-primary":
+            actions.append(f"Сервис {service_name} не найден для docker restart")
             return False, actions
-
-        try:
-            resp = requests.post(endpoint.inject_reset_url, timeout=10)
-            ok = resp.status_code == 200
-            actions.append(f"POST {endpoint.inject_reset_url} → {resp.status_code}")
-            return ok, actions
-        except requests.RequestException as exc:
-            actions.append(f"Reset failed for {service_name}: {exc}")
-            return False, actions
+        remediation = RemediationAction(
+            action_type="docker_restart",
+            target_service=service_name,
+            description=f"Fallback restart {service_name}",
+        )
+        return self._docker_restart(remediation, actions)
 
     def _handle_validation_failure(self, message: Message) -> None:
         incident_id = message.incident_id

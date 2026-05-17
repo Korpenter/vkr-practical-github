@@ -1,23 +1,24 @@
 """
 MCP-сервер для режима hybrid+tools.
 
-Предоставляет три инструмента для LLM-агента:
+Предоставляет пять инструментов для LLM-агента:
 - execute_sql: SQL-запрос к PostgreSQL
+- execute_sql_write: ограниченные SQL-действия ремедиации
 - docker_logs: Чтение логов контейнера
 - docker_exec: Выполнение команды в контейнере
+- docker_restart: Перезапуск разрешенного сервисного контейнера
 
 Архитектурное решение: Python-модуль (Вариант B),
-LLM решает когда и какой инструмент вызвать.
+инструменты доступны LLM-агенту и policy-gated планам.
 """
 
 from __future__ import annotations
 
 import json
 import logging
+import re
 import subprocess
 from typing import Any
-
-import requests
 
 logger = logging.getLogger(__name__)
 
@@ -25,14 +26,54 @@ logger = logging.getLogger(__name__)
 MAX_SQL_RESULT_ROWS = 50
 MAX_LOG_LINES = 100
 COMMAND_TIMEOUT = 15
+RESTART_TIMEOUT = 30
 ALLOWED_SQL_PREFIXES = ("SELECT", "SHOW", "EXPLAIN")
 DANGEROUS_SQL_KEYWORDS = ("DROP", "DELETE", "TRUNCATE", "ALTER", "INSERT", "UPDATE", "GRANT")
-ALLOWED_HTTP_POST_URLS = {
-    "http://localhost:8080/inject/reset",
-    "http://localhost:8081/inject/reset",
-    "http://localhost:8082/inject/reset",
-    "http://localhost:8083/inject/reset",
+LOG_ORACLE_PATTERNS = (
+    "/inject/",
+    " injected:",
+)
+OUTPUT_REDACTIONS = (
+    ("order-service-db-lock-" + "blocker", "db-lock-blocking-session"),
+    ("order-service-db-lock-" + "waiter", "db-lock-waiting-session"),
+    ("wrong-upstream" + ".invalid", "unresolved-upstream-host"),
+)
+ALLOWED_DOCKER_CONTAINERS = {
+    "api-gateway", "user-service", "order-service",
+    "payment-service", "db-primary",
 }
+ALLOWED_DOCKER_RESTART_CONTAINERS = {
+    "api-gateway", "user-service", "order-service", "payment-service",
+}
+
+
+def _find_dangerous_sql_keyword(sql_upper: str) -> str | None:
+    """Return a forbidden SQL keyword when it appears as a standalone token."""
+    tokens = set(re.findall(r"[A-Z_]+", sql_upper))
+    for keyword in DANGEROUS_SQL_KEYWORDS:
+        if keyword in tokens:
+            return keyword
+    return None
+
+
+def _sanitize_docker_logs(output: str) -> str:
+    """Remove benchmark injection-control traces from logs shown to agents."""
+    clean_lines: list[str] = []
+    for line in output.splitlines():
+        low = line.lower()
+        if any(pattern in low for pattern in LOG_ORACLE_PATTERNS):
+            continue
+        clean_lines.append(_redact_oracle_tokens(line))
+    if not clean_lines:
+        return ""
+    return "\n".join(clean_lines) + ("\n" if output.endswith("\n") else "")
+
+
+def _redact_oracle_tokens(output: str) -> str:
+    clean = output
+    for old, new in OUTPUT_REDACTIONS:
+        clean = clean.replace(old, new)
+    return clean
 
 
 class MCPToolServer:
@@ -40,7 +81,7 @@ class MCPToolServer:
     MCP-совместимый сервер инструментов.
 
     Предоставляет LLM-агенту инструментальный доступ
-    для диагностики инцидентов категории F (S10–S12).
+    для диагностики инцидентов, требующих tool-use.
     """
 
     def __init__(
@@ -165,20 +206,24 @@ class MCPToolServer:
             {
                 "type": "function",
                 "function": {
-                    "name": "http_post",
+                    "name": "docker_restart",
                     "description": (
-                        "Выполнить безопасный POST на заранее разрешённый endpoint "
-                        "ремедиации /inject/reset в локальном стенде."
+                        "Перезапустить разрешённый Docker-контейнер сервиса. "
+                        "Используется как MCP-ремедиация после "
+                        "диагностической проверки."
                     ),
                     "parameters": {
                         "type": "object",
                         "properties": {
-                            "url": {
+                            "container": {
                                 "type": "string",
-                                "description": "URL из allow-list локальных /inject/reset endpoint",
+                                "description": (
+                                    "Имя контейнера (api-gateway, user-service, "
+                                    "order-service, payment-service)"
+                                ),
                             },
                         },
-                        "required": ["url"],
+                        "required": ["container"],
                     },
                 },
             },
@@ -212,8 +257,8 @@ class MCPToolServer:
                     arguments.get("container", ""),
                     arguments.get("command", ""),
                 )
-            elif tool_name == "http_post":
-                result = self._http_post(arguments.get("url", ""))
+            elif tool_name == "docker_restart":
+                result = self._docker_restart(arguments.get("container", ""))
             else:
                 result = {"success": False, "result": "", "error": f"Unknown tool: {tool_name}"}
         except Exception as exc:
@@ -236,13 +281,13 @@ class MCPToolServer:
                 "error": f"Только SELECT/SHOW запросы. Получен: {query[:30]}...",
             }
 
-        for kw in DANGEROUS_SQL_KEYWORDS:
-            if kw in upper:
-                return {
-                    "success": False,
-                    "result": "",
-                    "error": f"Запрещённое ключевое слово: {kw}",
-                }
+        dangerous_keyword = _find_dangerous_sql_keyword(upper)
+        if dangerous_keyword:
+            return {
+                "success": False,
+                "result": "",
+                "error": f"Запрещённое ключевое слово: {dangerous_keyword}",
+            }
 
         try:
             import psycopg2
@@ -265,7 +310,7 @@ class MCPToolServer:
 
             return {
                 "success": True,
-                "result": "\n".join(result_lines),
+                "result": _redact_oracle_tokens("\n".join(result_lines)),
                 "error": None,
                 "row_count": len(rows),
                 "columns": columns,
@@ -300,7 +345,7 @@ class MCPToolServer:
 
             return {
                 "success": True,
-                "result": str(result) if result else "Executed",
+                "result": _redact_oracle_tokens(str(result) if result else "Executed"),
                 "error": None,
             }
         except Exception as exc:
@@ -309,15 +354,11 @@ class MCPToolServer:
     def _docker_logs(self, container: str, tail: int = 50) -> dict[str, Any]:
         """docker logs --tail N <container>."""
         # Валидация имени контейнера
-        allowed_containers = {
-            "api-gateway", "user-service", "order-service",
-            "payment-service", "db-primary",
-        }
-        if container not in allowed_containers:
+        if container not in ALLOWED_DOCKER_CONTAINERS:
             return {
                 "success": False,
                 "result": "",
-                "error": f"Контейнер {container} не в списке разрешённых: {allowed_containers}",
+                "error": f"Контейнер {container} не в списке разрешённых: {ALLOWED_DOCKER_CONTAINERS}",
             }
 
         tail = min(tail, MAX_LOG_LINES)
@@ -329,6 +370,7 @@ class MCPToolServer:
             )
             # docker logs может выводить в stderr
             output = result.stdout + result.stderr
+            output = _sanitize_docker_logs(output)
 
             return {
                 "success": result.returncode == 0,
@@ -342,11 +384,7 @@ class MCPToolServer:
 
     def _docker_exec(self, container: str, command: str) -> dict[str, Any]:
         """docker exec <container> <command>."""
-        allowed_containers = {
-            "api-gateway", "user-service", "order-service",
-            "payment-service", "db-primary",
-        }
-        if container not in allowed_containers:
+        if container not in ALLOWED_DOCKER_CONTAINERS:
             return {
                 "success": False,
                 "result": "",
@@ -371,7 +409,7 @@ class MCPToolServer:
 
             return {
                 "success": result.returncode == 0,
-                "result": output[-5000:] if len(output) > 5000 else output,
+                "result": _redact_oracle_tokens(output[-5000:] if len(output) > 5000 else output),
                 "error": None if result.returncode == 0 else f"Exit code: {result.returncode}",
             }
         except subprocess.TimeoutExpired:
@@ -379,25 +417,33 @@ class MCPToolServer:
         except FileNotFoundError:
             return {"success": False, "result": "", "error": "docker not found"}
 
-    def _http_post(self, url: str) -> dict[str, Any]:
-        """Safe POST wrapper for local reset endpoints only."""
-        if url not in ALLOWED_HTTP_POST_URLS:
+    def _docker_restart(self, container: str) -> dict[str, Any]:
+        """docker restart <container> for explicitly allowed service containers."""
+        if container not in ALLOWED_DOCKER_RESTART_CONTAINERS:
             return {
                 "success": False,
                 "result": "",
-                "error": f"URL not allowed: {url}",
+                "error": (
+                    f"Контейнер {container} не в списке разрешённых "
+                    f"для restart: {ALLOWED_DOCKER_RESTART_CONTAINERS}"
+                ),
             }
 
         try:
-            resp = requests.post(url, timeout=COMMAND_TIMEOUT)
+            result = subprocess.run(
+                ["docker", "restart", container],
+                capture_output=True, text=True, timeout=RESTART_TIMEOUT,
+            )
+            output = (result.stdout + result.stderr).strip()
             return {
-                "success": 200 <= resp.status_code < 300,
-                "result": resp.text[-2000:],
-                "error": None if 200 <= resp.status_code < 300 else f"HTTP {resp.status_code}",
-                "status_code": resp.status_code,
+                "success": result.returncode == 0,
+                "result": output[-5000:] if len(output) > 5000 else output,
+                "error": None if result.returncode == 0 else f"Exit code: {result.returncode}",
             }
-        except requests.RequestException as exc:
-            return {"success": False, "result": "", "error": str(exc)}
+        except subprocess.TimeoutExpired:
+            return {"success": False, "result": "", "error": "Timeout"}
+        except FileNotFoundError:
+            return {"success": False, "result": "", "error": "docker not found"}
 
     def get_tools_prompt_section(self) -> str:
         """

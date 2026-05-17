@@ -1,0 +1,263 @@
+[
+  {
+    "msg_type": "anomaly_detected",
+    "sender_id": "monitor-agent-01",
+    "target_role": "diagnostics",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "service": "api-gateway",
+      "anomalies": [
+        {
+          "metric": "error_rate",
+          "value": 0.2,
+          "threshold": 0.05,
+          "method": "threshold"
+        },
+        {
+          "metric": "upstream_duration_user-service",
+          "value": 7475.0,
+          "threshold": 2000,
+          "method": "upstream_latency"
+        }
+      ],
+      "telemetry_snapshot": {
+        "service": "api-gateway",
+        "status": "degraded",
+        "cpu_usage": 0.18,
+        "memory_usage": 0.0,
+        "memory_usage_mb": 0.0,
+        "error_rate": 0.2,
+        "latency_ms": 0.0,
+        "health_ok": true,
+        "db_ok": null,
+        "upstream_durations": {
+          "user-service": 7475.0
+        }
+      },
+      "severity": "medium"
+    }
+  },
+  {
+    "msg_type": "anomaly_detected",
+    "sender_id": "monitor-agent-01",
+    "target_role": "diagnostics",
+    "incident_id": "INC-0002",
+    "correlation_id": "",
+    "payload": {
+      "service": "user-service",
+      "anomalies": [
+        {
+          "metric": "latency_ms",
+          "value": 7475.0,
+          "threshold": 500.0,
+          "method": "threshold"
+        }
+      ],
+      "telemetry_snapshot": {
+        "service": "user-service",
+        "status": "degraded",
+        "cpu_usage": 0.0,
+        "memory_usage": 0.0,
+        "memory_usage_mb": 0.0,
+        "error_rate": 0.0,
+        "latency_ms": 7475.0,
+        "health_ok": true,
+        "db_ok": null,
+        "upstream_durations": {}
+      },
+      "severity": "low"
+    }
+  },
+  {
+    "msg_type": "root_cause_found",
+    "sender_id": "ai-diagnostics-http",
+    "target_role": "response",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "root_cause": {
+        "root_service": "user-service",
+        "confidence": 0.7,
+        "failure_type": "slow_upstream",
+        "reason": "AI batch diagnosis"
+      },
+      "recommendation": "Investigate internal processing logic or external dependencies of user-service. Since CPU and memory usage are reported as 0.0 (likely indicating missing metrics or idle state), check for blocking I/O operations, thread pool exhaustion, or deadlocks within the service. If the service is truly idle, investigate network connectivity or infrastructure-level issues affecting the service instance.",
+      "ai_enhanced": true
+    }
+  },
+  {
+    "msg_type": "remediation_applied",
+    "sender_id": "response-agent-01",
+    "target_role": "validation",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "root_service": "user-service",
+      "action": "slow_upstream",
+      "actions_taken": [
+        "docker restart user-service → успешно"
+      ],
+      "success": true,
+      "diagnosis": {
+        "root_cause": {
+          "root_service": "user-service",
+          "confidence": 0.7,
+          "failure_type": "slow_upstream",
+          "reason": "AI batch diagnosis"
+        },
+        "recommendation": "Investigate internal processing logic or external dependencies of user-service. Since CPU and memory usage are reported as 0.0 (likely indicating missing metrics or idle state), check for blocking I/O operations, thread pool exhaustion, or deadlocks within the service. If the service is truly idle, investigate network connectivity or infrastructure-level issues affecting the service instance.",
+        "ai_enhanced": true
+      }
+    }
+  },
+  {
+    "msg_type": "validation_passed",
+    "sender_id": "validation-agent-01",
+    "target_role": "reporting",
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "validation_passed": true,
+      "checks": [
+        {
+          "check": "Health api-gateway",
+          "expected": "200 OK",
+          "actual": "200",
+          "passed": true
+        },
+        {
+          "check": "Health user-service",
+          "expected": "200 OK",
+          "actual": "200",
+          "passed": true
+        },
+        {
+          "check": "Health order-service",
+          "expected": "200 OK",
+          "actual": "200",
+          "passed": true
+        },
+        {
+          "check": "DB Health order-service",
+          "expected": "db_up: true",
+          "actual": "db_up: True",
+          "passed": true
+        },
+        {
+          "check": "Health payment-service",
+          "expected": "200 OK",
+          "actual": "200",
+          "passed": true
+        },
+        {
+          "check": "DB Health payment-service",
+          "expected": "db_up: true",
+          "actual": "db_up: True",
+          "passed": true
+        },
+        {
+          "check": "Active faults user-service",
+          "expected": "none",
+          "actual": "none",
+          "passed": true
+        }
+      ],
+      "error": "",
+      "remediation_data": {
+        "root_service": "user-service",
+        "action": "slow_upstream",
+        "actions_taken": [
+          "docker restart user-service → успешно"
+        ],
+        "success": true,
+        "diagnosis": {
+          "root_cause": {
+            "root_service": "user-service",
+            "confidence": 0.7,
+            "failure_type": "slow_upstream",
+            "reason": "AI batch diagnosis"
+          },
+          "recommendation": "Investigate internal processing logic or external dependencies of user-service. Since CPU and memory usage are reported as 0.0 (likely indicating missing metrics or idle state), check for blocking I/O operations, thread pool exhaustion, or deadlocks within the service. If the service is truly idle, investigate network connectivity or infrastructure-level issues affecting the service instance.",
+          "ai_enhanced": true
+        }
+      }
+    }
+  },
+  {
+    "msg_type": "incident_closed",
+    "sender_id": "reporting-agent-01",
+    "target_role": null,
+    "incident_id": "INC-0001",
+    "correlation_id": "",
+    "payload": {
+      "report": {
+        "incident_id": "INC-0001",
+        "status": "RESOLVED",
+        "root_cause": {
+          "service": "user-service",
+          "confidence": 0.7,
+          "description": "AI batch diagnosis",
+          "propagation_path": []
+        },
+        "impact": {
+          "affected_services": [],
+          "count": 0
+        },
+        "remediation": {
+          "action": "slow_upstream",
+          "steps": [
+            "docker restart user-service → успешно"
+          ]
+        },
+        "validation": {
+          "passed": true,
+          "checks": [
+            {
+              "check": "Health api-gateway",
+              "expected": "200 OK",
+              "actual": "200",
+              "passed": true
+            },
+            {
+              "check": "Health user-service",
+              "expected": "200 OK",
+              "actual": "200",
+              "passed": true
+            },
+            {
+              "check": "Health order-service",
+              "expected": "200 OK",
+              "actual": "200",
+              "passed": true
+            },
+            {
+              "check": "DB Health order-service",
+              "expected": "db_up: true",
+              "actual": "db_up: True",
+              "passed": true
+            },
+            {
+              "check": "Health payment-service",
+              "expected": "200 OK",
+              "actual": "200",
+              "passed": true
+            },
+            {
+              "check": "DB Health payment-service",
+              "expected": "db_up: true",
+              "actual": "db_up: True",
+              "passed": true
+            },
+            {
+              "check": "Active faults user-service",
+              "expected": "none",
+              "actual": "none",
+              "passed": true
+            }
+          ]
+        }
+      }
+    }
+  }
+]

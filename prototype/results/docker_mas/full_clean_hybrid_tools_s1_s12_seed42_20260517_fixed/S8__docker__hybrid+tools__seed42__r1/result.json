@@ -1,0 +1,66 @@
+{
+  "run_id": "S8__docker__hybrid+tools__seed42__r1",
+  "timestamp_utc": "2026-05-17T17:27:54Z",
+  "scenario_id": "S8",
+  "agent_mode": "hybrid+tools",
+  "seed": 42,
+  "llm_model": "google/gemini-3.1-flash-lite",
+  "mttd_s": 21.59539205799956,
+  "mttr_s": 21.6117593759991,
+  "manual_actions": 0,
+  "rca_correct": true,
+  "false_hypotheses": 0,
+  "first_action_correct": true,
+  "rca_completeness": 0.3333333333333333,
+  "recidivism": false,
+  "compute_cost_ms": 6494.801,
+  "token_cost": 888,
+  "detected_root_cause": "order-service",
+  "ground_truth": [
+    "db.disk_full",
+    "order-service.disk_fill",
+    "disk_full"
+  ],
+  "actions_taken": [
+    "docker restart order-service → успешно"
+  ],
+  "errors": [],
+  "detections": [
+    {
+      "event_id": "det-0001",
+      "incident_id": "INC-0001",
+      "severity": "low",
+      "affected_service": "order-service"
+    }
+  ],
+  "hypotheses": [
+    {
+      "event_id": "hyp-0002",
+      "incident_id": "INC-0001",
+      "root_cause_label": "order-service",
+      "confidence": 0.7
+    }
+  ],
+  "action_requests": [
+    {
+      "request_id": "act-0003",
+      "incident_id": "INC-0001",
+      "action_class": "disk_full",
+      "target": "order-service",
+      "success": true,
+      "actions_taken": [
+        "docker restart order-service → успешно"
+      ]
+    }
+  ],
+  "usage_total": {
+    "runtime_ms": 6494.801417000417,
+    "input_tokens": 617,
+    "output_tokens": 271,
+    "tool_tokens": 0,
+    "external_calls": 1
+  },
+  "tool_calls": [],
+  "ticks": 1,
+  "final_status": "recovered"
+}
