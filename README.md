@@ -207,6 +207,12 @@ export OPENROUTER_API_KEY="sk-or-..."
 python prototype/run_benchmark.py --scenario S7 --mode hybrid --llm-provider ollama --llm-model qwen3:8b
 ```
 
+Полный Docker-прогон, пересборку сводок и проверки можно запустить одной командой:
+
+```bash
+OPENROUTER_API_KEY="<key>" make all
+```
+
 ## Запуск Docker-стенда
 
 ```bash
